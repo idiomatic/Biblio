@@ -777,6 +777,8 @@ Zig 0.17's `std.Io.Threaded` doesn't compile.
     catalog, the library's website, and three icons)
   - `biblio --user NAME holds SUBDOMAIN` (also `checkouts` and `history`), with the password
     in `$BIBLIO_PASSWORD`
+  - `biblio --user NAME hold SUBDOMAIN METADATA_ID [MATERIAL_TYPE]`, which places a hold at the
+    preferred pickup location, and `biblio --user NAME cancel SUBDOMAIN HOLD_ID METADATA_ID`
 
   Keep live testing light, and don't change real accounts without meaning to.
 - **A mock library.** `BIBLIO_MOCK=core/mock/video` (or `books`) serves a fictional library
