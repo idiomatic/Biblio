@@ -293,7 +293,7 @@ final class WindowSession {
         }
     }
 
-    /// Set by a combined window, whose catalog lists and item details are its first card's.
+    /// Set by a combined window, whose catalog lists, item details, and banner are its first card's.
     weak var catalogSession: WindowSession?
 
     /// The sessions whose catalog rows and item details show this card's holds.
@@ -414,8 +414,9 @@ final class WindowSession {
         return nil
     }
 
+    /// Shows a banner in this card's window: a combined window shows its first card's.
     func show(_ message: String, isError: Bool = false) {
-        banner = Banner(message: message, isError: isError)
+        (catalogSession ?? self).banner = Banner(message: message, isError: isError)
     }
 
     func refreshPatron() async {

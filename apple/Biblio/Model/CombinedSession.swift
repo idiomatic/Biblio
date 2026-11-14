@@ -77,7 +77,7 @@ final class CombinedSession {
 
     var primary: WindowSession { sessions[0] }
 
-    /// The session the inspector, banner, and catalog act on.
+    /// The session the inspector and catalog act on.
     var active: WindowSession {
         switch section ?? .holds {
         case .search, .newTitles: primary

@@ -60,7 +60,7 @@ struct CombinedMainView: View {
             }
             #endif
         }
-        .overlay(alignment: .bottom) { BannerView(session: combined.active) }
+        .overlay(alignment: .bottom) { BannerView(session: combined.primary) }
         .modifier(StatusBarPlacement(status: combined.primary.client.status))
         .navigationTitle(combined.library.shortName ?? combined.library.name)
         #if os(macOS)
