@@ -767,9 +767,20 @@ nonisolated enum DateText {
         return calendar.date(from: components)
     }
 
+    /// A date in the short style, which follows the date format chosen in the system's Language
+    /// & Region settings.
     static func format(_ s: String) -> String {
-        date(s)?.formatted(date: .abbreviated, time: .omitted) ?? s
+        guard let d = date(s) else { return s }
+        return shortStyle.string(from: d)
     }
+
+    private static let shortStyle: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = .autoupdatingCurrent
+        f.dateStyle = .short
+        f.timeStyle = .none
+        return f
+    }()
 
     static func isPast(_ s: String) -> Bool {
         guard let d = date(s) else { return false }

@@ -91,8 +91,20 @@ struct AccountStatusTag: View {
     var hold: Hold? = nil
 
     var body: some View {
-        let (label, symbol, color) = hold.map(Self.describe) ?? (status.label, status.systemImage, StatusColors.account(status))
-        HStack(spacing: 4) {
+        // On a narrow screen a ready hold says just "Pick up by", and only then does the label
+        // truncate.
+        ViewThatFits(in: .horizontal) {
+            tag().fixedSize(horizontal: true, vertical: true)
+            tag(brief: true).fixedSize(horizontal: true, vertical: true)
+            tag(brief: true).fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func tag(brief: Bool = false) -> some View {
+        let (label, symbol, color) = hold.map { Self.describe($0, brief: brief) }
+            ?? (status.label, status.systemImage, StatusColors.account(status))
+        return HStack(spacing: 4) {
             Image(systemName: symbol)
                 .imageScale(.small)
             Text(label)
@@ -103,17 +115,17 @@ struct AccountStatusTag: View {
         .padding(.horizontal, 7)
         .padding(.vertical, 2)
         .background(color.opacity(0.12), in: Capsule())
-        .fixedSize(horizontal: true, vertical: true)
-        .accessibilityElement(children: .combine)
     }
 
     /// A hold's words, symbol, and color: ready, in transit, paused, or waiting, with its place in line.
-    nonisolated static func describe(_ hold: Hold) -> (String, String, Color) {
+    /// `brief` words a ready hold's date as "Pick up by".
+    nonisolated static func describe(_ hold: Hold, brief: Bool = false) -> (String, String, Color) {
         let place = hold.position.map { " · #\($0) in line" } ?? ""
         let name = hold.statusName
         switch hold.rank {
         case BIBLIO_HOLD_READY:
-            return (name + (hold.pickupByDate.map { " by \(DateText.format($0))" } ?? ""), "bag.fill", .green)
+            guard let by = hold.pickupByDate.map(DateText.format) else { return (name, "bag.fill", .green) }
+            return (brief ? String(localized: "Pick up by \(by)") : name + " by \(by)", "bag.fill", .green)
         case BIBLIO_HOLD_IN_TRANSIT:
             return (name + place, "shippingbox.fill", .orange)
         case BIBLIO_HOLD_PAUSED:
