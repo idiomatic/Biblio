@@ -486,10 +486,14 @@ struct ItemRow: View {
                 if let author = bib.primaryAuthor {
                     Text(author).font(.callout).lineLimit(1)
                 }
-                Text(details)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
+                // Wraps between pieces, each separator ending its line, never starting one.
+                WrapLayout(spacing: 4, lineSpacing: 1) {
+                    ForEach(Array(details.enumerated()), id: \.offset) { i, piece in
+                        Text(i < details.count - 1 ? piece + " ·" : piece)
+                    }
+                }
+                .font(.callout)
+                .foregroundStyle(.secondary)
                 status
             }
             Spacer(minLength: 0)
@@ -521,12 +525,11 @@ struct ItemRow: View {
         }
     }
 
-    /// Format, year and edition, e.g. "Book · 2019 · Second Ace hardcover edition".
-    private var details: String {
+    /// Format, year and edition, e.g. "Book", "2019", "Second Ace hardcover edition".
+    private var details: [String] {
         [library.formatName(bib.format), bib.displayDate, bib.edition]
             .compactMap { $0 }
             .filter { !$0.isEmpty }
-            .joined(separator: " · ")
     }
 
     @ViewBuilder
