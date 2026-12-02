@@ -19,7 +19,7 @@ Delete items under Next as they are resolved.
 
 | Platform | Steps |
 |---|---|
-| Apple | Open `apple/Biblio.xcodeproj`, choose the **Biblio** scheme, put your signing team in `apple/Local.xcconfig` (one line, `DEVELOPMENT_TEAM = <team ID>`; Git ignores it), and build. Xcode runs `zig build` in `apple/` (see [apple/build.zig](apple/build.zig)), which builds the core as `zig-out/lib/PLATFORM/libbiblio.a` with its `BiblioCore` module in `zig-out/include`, before compiling, even after a clean. |
+| Apple | Open `apple/Biblio.xcodeproj`, choose the **Biblio** scheme, put your signing team in `apple/Local.xcconfig` (one line, `DEVELOPMENT_TEAM = <team ID>`; Git ignores it), and build. Xcode runs `zig build` in `apple/` (see [apple/build.zig](apple/build.zig)), which builds the core, with its `BiblioCore` module, into Xcode's derived files before compiling, even after a clean: only the architectures being built, and in Zig's Debug mode for a Debug build, so the core compiles in seconds. |
 | GNOME | `cd gnome && zig build run` |
 | Android | `cd android && ./gradlew installDebug` |
 | Windows | `cd windows/Biblio && dotnet build -p:Platform=x64`; on a Mac, in a guest, as [windows/README.md](windows/README.md) says |

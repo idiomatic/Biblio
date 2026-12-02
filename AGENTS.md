@@ -85,7 +85,7 @@
 ## cross-platform builds and testing
 * root [build.zig](build.zig): `zig build cross`.
 * CI: [.github/workflows/ci.yml](.github/workflows/ci.yml).
-* Apple apps build only on macOS; [apple/build.zig](apple/build.zig) builds the core as `apple/zig-out/lib/PLATFORM/libbiblio.a` and the `BiblioCore` module in `apple/zig-out/include`, which Xcode builds with `zig build` before compiling, so a clean build needs no prior step.
+* Apple apps build only on macOS; [apple/build.zig](apple/build.zig) builds the core as `lib/PLATFORM/libbiblio.a` and the `BiblioCore` module in `include`, which Xcode builds with `zig build` before compiling, into its derived files (`$DERIVED_FILE_DIR/core`), so a clean build needs no prior step and configurations never share a core; for speed (as in Phonotheque), it builds only Xcode's `ARCHS`, and a Debug configuration builds Zig's Debug (ReleaseFast otherwise).
 * run Linux, Windows, and macOS guests with `terrarium` (the Mac app runs ephemeral from the shared layer `macos-27.2-quiet`, on `macos-27.2-base`, with `--memory 4096`; put the app and mock in with `put`, as the mock README says); avoid emulation and keep retained images small; guests are ephemeral, so [windows/README.md](windows/README.md) says how to rebuild the Windows one.
 * test the GNOME, Android, Windows, and terminal apps, and capture their screenshots against `BIBLIO_MOCK`, in a guest.
 ## miscellaneous

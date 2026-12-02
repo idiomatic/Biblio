@@ -218,12 +218,12 @@
 			);
 			name = "Build libbiblio";
 			outputPaths = (
-				"$(SRCROOT)/zig-out/include/module.modulemap",
-				"$(SRCROOT)/zig-out/lib/$(PLATFORM_NAME)/libbiblio.a",
+				"$(DERIVED_FILE_DIR)/core/include/module.modulemap",
+				"$(DERIVED_FILE_DIR)/core/lib/$(PLATFORM_NAME)/libbiblio.a",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "cd \"$SRCROOT\" && \"${ZIG:-$(command -v zig || echo /opt/homebrew/bin/zig)}\" build -Dplatform=\"$PLATFORM_NAME\"\n";
+			shellScript = "cd \"$SRCROOT\" && \"${ZIG:-$(command -v zig || echo /opt/homebrew/bin/zig)}\" build -Dplatform=\"$PLATFORM_NAME\" -Darchs=\"$ARCHS\" --prefix \"$DERIVED_FILE_DIR/core\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -377,7 +377,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
-				LIBRARY_SEARCH_PATHS = "$(SRCROOT)/zig-out/lib/$(PLATFORM_NAME)";
+				LIBRARY_SEARCH_PATHS = "$(DERIVED_FILE_DIR)/core/lib/$(PLATFORM_NAME)";
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
 				OTHER_LDFLAGS = "-lbiblio";
 				PRODUCT_BUNDLE_IDENTIFIER = com.rbrian.Biblio;
@@ -388,7 +388,7 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/zig-out/include";
+				SWIFT_INCLUDE_PATHS = "$(DERIVED_FILE_DIR)/core/include";
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -417,7 +417,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
-				LIBRARY_SEARCH_PATHS = "$(SRCROOT)/zig-out/lib/$(PLATFORM_NAME)";
+				LIBRARY_SEARCH_PATHS = "$(DERIVED_FILE_DIR)/core/lib/$(PLATFORM_NAME)";
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
 				OTHER_LDFLAGS = "-lbiblio";
 				PRODUCT_BUNDLE_IDENTIFIER = com.rbrian.Biblio;
@@ -428,7 +428,7 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/zig-out/include";
+				SWIFT_INCLUDE_PATHS = "$(DERIVED_FILE_DIR)/core/include";
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
