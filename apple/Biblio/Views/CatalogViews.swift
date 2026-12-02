@@ -33,6 +33,15 @@ struct SearchView: View {
                 }
             }
         }
+        #if os(macOS)
+        // Above the results, which scroll beneath it, as in Phonotheque's book search.
+        .safeAreaInset(edge: .top, spacing: 0) {
+            SearchField(session: session)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(.bar)
+        }
+        #endif
         .navigationTitle("Search")
         .toolbar {
             ToolbarItem {

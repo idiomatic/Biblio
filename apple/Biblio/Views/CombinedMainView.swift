@@ -52,14 +52,6 @@ struct CombinedMainView: View {
             NavigationStack { detail }
         }
         .modifier(ItemInspector(isPresented: inspectorShown) { inspector.id(ObjectIdentifier(combined.active)) })
-        .toolbar {
-            #if os(macOS)
-            ToolbarItem(placement: .principal) {
-                SearchField(session: combined.primary)
-                    .frame(width: 280)
-            }
-            #endif
-        }
         .overlay(alignment: .bottom) { BannerView(session: combined.primary) }
         .modifier(StatusBarPlacement(status: combined.primary.client.status))
         .navigationTitle(combined.library.shortName ?? combined.library.name)

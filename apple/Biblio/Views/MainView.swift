@@ -83,17 +83,11 @@ struct MainView: View {
         #if os(iOS)
         .onChange(of: sizeClass, initial: true) { _, size in session.inspectorIsSheet = size == .compact }
         #endif
+        #if os(iOS)
         .toolbar {
-            #if os(macOS)
-            ToolbarItem(placement: .principal) {
-                SearchField(session: session)
-                    .frame(width: 280)
-            }
-            #endif
-            #if os(iOS)
             ToolbarItem(placement: .primaryAction) { InspectorToggle(session: session) }
-            #endif
         }
+        #endif
         .overlay(alignment: .bottom) { BannerView(session: session) }
         .modifier(StatusBarPlacement(status: session.client.status))
         .navigationTitle(session.library.shortName ?? session.library.name)
