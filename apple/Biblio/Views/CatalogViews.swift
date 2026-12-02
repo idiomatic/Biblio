@@ -7,10 +7,8 @@ struct SearchView: View {
     var body: some View {
         ItemListView(session: session, model: session.searchList,
                      emptyTitle: "No Results", emptySystemImage: "magnifyingglass") {
-            #if os(iOS)
             SearchField(session: session)
                 .listRowSeparator(.hidden)
-            #endif
             if case .search(let q) = session.searchList.source, !q.isEmpty {
                 FacetFilterBar(model: session.searchList, session: session, includeDetailedFacets: true)
                     .listRowSeparator(.hidden)
@@ -33,15 +31,6 @@ struct SearchView: View {
                 }
             }
         }
-        #if os(macOS)
-        // Above the results, which scroll beneath it, as in Phonotheque's book search.
-        .safeAreaInset(edge: .top, spacing: 0) {
-            SearchField(session: session)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(.bar)
-        }
-        #endif
         .navigationTitle("Search")
         .toolbar {
             ToolbarItem {
@@ -280,11 +269,16 @@ struct FacetFilterBar<Leading: View>: View {
                         for key in model.facetFilters.keys { model.setFacet(key, nil) }
                     }
                     .buttonStyle(.borderless)
-                    .controlSize(.small)
                 }
             }
             .padding(.vertical, 2)
         }
+        #if os(macOS)
+        .controlSize(.large)
+        .frame(height: ListBar.height)
+        #else
+        .controlSize(.small)
+        #endif
         .onChange(of: indexes.map(\.generation)) { model.notBorrowedChanged() }
     }
 
@@ -347,7 +341,6 @@ struct FilterChip<Content: View>: View {
         }
         .menuStyle(.button)
         .buttonStyle(.bordered)
-        .controlSize(.small)
         .tint(isActive ? .accentColor : .secondary)
         .fixedSize()
         // A new button for a new label: an updated one keeps its old width for most of a second.
@@ -400,6 +393,9 @@ struct HoldFilterBar<Model: HoldFiltering>: View {
             }
         }
         .padding(2)
+        #if os(macOS)
+        .frame(height: ListBar.height)
+        #endif
         .background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
     }
 
@@ -425,7 +421,12 @@ struct HoldFilterBar<Model: HoldFiltering>: View {
             .foregroundStyle(.primary)
             .padding(.horizontal, 6)
             .padding(.vertical, 4)
+            #if os(macOS)
+            // The bar's fixed height: the selection fills it, an even margin all around.
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            #else
             .frame(maxWidth: .infinity)
+            #endif
             .background {
                 if selected {
                     RoundedRectangle(cornerRadius: 6)
@@ -454,10 +455,8 @@ struct BorrowingListView: View {
                      emptyTitle: emptyTitle, emptySystemImage: section.systemImage) {
             if section == .holds {
                 HoldFilterBar(model: model)
+                    #if os(iOS)
                     // Matches the space above the bar, which the list's top margin adds.
-                    #if os(macOS)
-                    .padding(.bottom, 10)
-                    #else
                     .padding(.bottom, 16)
                     #endif
                     .listRowSeparator(.hidden)

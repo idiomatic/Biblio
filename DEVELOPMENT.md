@@ -171,10 +171,9 @@ Bring the GNOME, Android, Windows, and terminal apps to the Apple app's features
 
 #### macOS
 
-- **Squashed rows on a list's first visit.** Opening Borrowing History soon after launch
-  briefly shows its rows squashed, as if drawn before their heights are measured. A minimum
-  row height (`defaultMinListRowHeight`) may fix it, but it would also apply to the lists'
-  header rows (search field, filter bars); reproduce it in a macOS guest first.
+- **Squashed rows on a list's first visit.** Borrowing History briefly showed its rows a text
+  line high until their covers arrived. The lists now have a minimum row height; confirm it
+  against a live library, whose covers load slowly (the mock's never showed it).
 
 #### Ideas and checks
 

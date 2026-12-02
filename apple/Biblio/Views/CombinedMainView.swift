@@ -173,16 +173,14 @@ struct CombinedListView: View {
     var body: some View {
         let rows = model.rows
         List(selection: $selection) {
+            #if os(iOS)
             if section == .holds {
                 HoldFilterBar(model: model)
                     // Matches the space above the bar, which the list's top margin adds.
-                    #if os(macOS)
-                    .padding(.bottom, 10)
-                    #else
                     .padding(.bottom, 16)
-                    #endif
                     .listRowSeparator(.hidden)
             }
+            #endif
             ForEach(rows) { row in
                 CombinedRow(combined: combined, model: model, row: row, isSelected: selection == row.id) {
                     confirmCancel = ($0, row.login)
@@ -194,6 +192,10 @@ struct CombinedListView: View {
         .listStyle(.plain)
         #else
         .listStyle(.inset)
+        .listHeader {
+            if section == .holds { HoldFilterBar(model: model) }
+        }
+        .rowsAtLeastCoverHigh()
         #endif
         .overlay { emptyState }
         .refreshable { await refresh() }

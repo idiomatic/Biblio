@@ -56,6 +56,8 @@ struct ItemListView<Header: View>: View {
         .environment(\.editMode, $editMode)
         #else
         .listStyle(.inset)
+        .listHeader(header)
+        .rowsAtLeastCoverHigh()
         #endif
         .overlay { emptyState }
         // Only the mask fades; the fresh rows replace the stale ones at once.
@@ -210,7 +212,9 @@ struct ItemListView<Header: View>: View {
 
     @ViewBuilder
     private var rows: some View {
+        #if os(iOS)
         header()
+        #endif
         // One concrete row type: a `switch` here makes the rows heterogeneous, and SwiftUI then
         // collects the IDs of thousands of rows on a slow path at every section change.
         ForEach(model.rows) { row in
@@ -611,6 +615,62 @@ struct WrapLayout: Layout {
         return (frames, CGSize(width: widest, height: y + lineHeight))
     }
 }
+
+#if os(macOS)
+/// The Mac's lists keep their bars (search field, filters, tabs) above the rows, which scroll
+/// beneath them, as in Phonotheque's book search; every bar is `ListBar.height` high and lines
+/// up with the rows' content.
+nonisolated enum ListBar {
+    static let height: CGFloat = 28
+    /// The inset list's own leading and trailing inset of its rows' content.
+    static let inset: CGFloat = 17
+}
+
+extension View {
+    /// Every row at least an item row's height (cover and padding): the Mac's lists otherwise
+    /// first lay out fresh rows a text line high, until something in them (a cover arriving)
+    /// redraws them. Only item rows, a spinner, and a message are in these lists.
+    func rowsAtLeastCoverHigh() -> some View {
+        environment(\.defaultMinListRowHeight, 88)
+    }
+
+    /// Pins `bars` above this list, or nothing when there are none.
+    func listHeader(@ViewBuilder _ bars: () -> some View) -> some View {
+        safeAreaInset(edge: .top, spacing: 0) {
+            ListHeaderLayout { bars() }
+                .background(.bar)
+        }
+    }
+}
+
+/// Bars stacked with even margins, taking no room at all when there are no bars.
+private struct ListHeaderLayout: Layout {
+    var spacing: CGFloat = 8
+    var margins = EdgeInsets(top: 10, leading: ListBar.inset, bottom: 10, trailing: ListBar.inset)
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let heights = subviews.map { $0.sizeThatFits(inner(proposal)).height }
+        guard !heights.isEmpty else { return .zero }
+        let height = heights.reduce(0, +) + spacing * CGFloat(heights.count - 1) + margins.top + margins.bottom
+        return CGSize(width: proposal.width ?? 0, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY + margins.top
+        let width = bounds.width - margins.leading - margins.trailing
+        for subview in subviews {
+            let height = subview.sizeThatFits(ProposedViewSize(width: width, height: nil)).height
+            subview.place(at: CGPoint(x: bounds.minX + margins.leading, y: y),
+                          proposal: ProposedViewSize(width: width, height: height))
+            y += height + spacing
+        }
+    }
+
+    private func inner(_ proposal: ProposedViewSize) -> ProposedViewSize {
+        ProposedViewSize(width: proposal.width.map { max(0, $0 - margins.leading - margins.trailing) }, height: nil)
+    }
+}
+#endif
 
 /// Stand-in for an item whose page hasn't been fetched yet, sized like an `ItemRow`
 /// so the scroll bar reflects the whole list.

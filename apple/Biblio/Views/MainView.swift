@@ -298,6 +298,7 @@ struct SearchField: View {
         AppKitSearchField(text: $session.searchText, prompt: "Search the catalog",
                           submit: { session.runSearch(session.searchText) },
                           drop: { session.runSearch($0) })
+            .frame(height: ListBar.height)
         #else
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
@@ -350,6 +351,7 @@ struct AppKitSearchField: NSViewRepresentable {
         field.placeholderString = prompt
         field.sendsSearchStringImmediately = false
         field.sendsWholeSearchString = true
+        field.controlSize = .large
         field.delegate = context.coordinator
         return field
     }

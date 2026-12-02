@@ -199,7 +199,6 @@ struct NotBorrowedChip: View {
                 .lineLimit(1)
         }
         .buttonStyle(.bordered)
-        .controlSize(.small)
         .tint(isOn ? .accentColor : .secondary)
         .fixedSize()
         .accessibilityAddTraits(isOn ? .isSelected : [])
