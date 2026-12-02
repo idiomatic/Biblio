@@ -287,12 +287,18 @@ struct VersionLabel: View {
     }
 }
 
-/// Search field that also accepts dropped items (from any window) and searches for them.
+/// Search field that also accepts dropped items (from any window) and searches for them: AppKit's
+/// own on the Mac, as in Phonotheque's book search.
 struct SearchField: View {
     @Bindable var session: WindowSession
     @State private var isTargeted = false
 
     var body: some View {
+        #if os(macOS)
+        AppKitSearchField(text: $session.searchText, prompt: "Search the catalog",
+                          submit: { session.runSearch(session.searchText) },
+                          drop: { session.runSearch($0) })
+        #else
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
             TextField("Search the catalog", text: $session.searchText)
@@ -324,8 +330,123 @@ struct SearchField: View {
             session.runSearch(text)
             return true
         } isTargeted: { isTargeted = $0 }
+        #endif
     }
 }
+
+#if os(macOS)
+/// AppKit's search field, its text bound; Return runs `submit`, and its clear button and Escape
+/// clear the text without searching. Text dropped on it goes to `drop`, as SwiftUI's drop
+/// destinations never get drops over an AppKit view.
+struct AppKitSearchField: NSViewRepresentable {
+    @Binding var text: String
+    let prompt: String
+    let submit: () -> Void
+    let drop: (String) -> Void
+
+    func makeNSView(context: Context) -> DroppableSearchField {
+        let field = DroppableSearchField()
+        field.drop = drop
+        field.placeholderString = prompt
+        field.sendsSearchStringImmediately = false
+        field.sendsWholeSearchString = true
+        field.delegate = context.coordinator
+        return field
+    }
+
+    func updateNSView(_ field: DroppableSearchField, context: Context) {
+        if field.stringValue != text { field.stringValue = text }
+        field.drop = drop
+        context.coordinator.parent = self
+    }
+
+    /// A search field taking dropped text whole, outlined in the accent color while it's over it,
+    /// even while it's being edited.
+    final class DroppableSearchField: NSSearchField {
+        var drop: (String) -> Void = { _ in }
+
+        override class var cellClass: AnyClass? {
+            get { Cell.self }
+            set {}
+        }
+
+        /// Edits with its own field editor, so drops pass it by.
+        final class Cell: NSSearchFieldCell {
+            private lazy var editor: NSTextView = {
+                let editor = Editor()
+                editor.isFieldEditor = true
+                return editor
+            }()
+
+            override func fieldEditor(for controlView: NSView) -> NSTextView? { editor }
+        }
+
+        /// A field editor that takes no drops, leaving them to the field around it.
+        final class Editor: NSTextView {
+            override func updateDragTypeRegistration() { unregisterDraggedTypes() }
+        }
+
+        override init(frame: NSRect) {
+            super.init(frame: frame)
+            registerForDraggedTypes([.string])
+        }
+
+        required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+        private func dropped(_ info: NSDraggingInfo) -> String? {
+            guard let text = info.draggingPasteboard.string(forType: .string)?
+                .trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
+            return text
+        }
+
+        private func outline(_ on: Bool) {
+            wantsLayer = true
+            layer?.cornerRadius = bounds.height / 2
+            layer?.borderWidth = on ? 2 : 0
+            layer?.borderColor = NSColor.controlAccentColor.cgColor
+        }
+
+        override func draggingEntered(_ info: NSDraggingInfo) -> NSDragOperation {
+            guard dropped(info) != nil else { return [] }
+            outline(true)
+            return .copy
+        }
+
+        override func draggingUpdated(_ info: NSDraggingInfo) -> NSDragOperation {
+            dropped(info) != nil ? .copy : []
+        }
+
+        override func draggingExited(_ info: NSDraggingInfo?) { outline(false) }
+
+        override func performDragOperation(_ info: NSDraggingInfo) -> Bool {
+            outline(false)
+            guard let text = dropped(info) else { return false }
+            drop(text)
+            return true
+        }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
+
+    final class Coordinator: NSObject, NSSearchFieldDelegate {
+        var parent: AppKitSearchField
+
+        init(parent: AppKitSearchField) { self.parent = parent }
+
+        func controlTextDidChange(_ note: Notification) {
+            guard let field = note.object as? NSSearchField else { return }
+            parent.text = field.stringValue
+        }
+
+        func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+            guard selector == #selector(NSResponder.insertNewline(_:)) else { return false }
+            parent.text = control.stringValue
+            parent.submit()
+            return true
+        }
+    }
+}
+#endif
 
 /// The window's latest request to the library: `TITLE [SIZE]` (the URL on hover), with a spinner
 /// while fetching. It fades out after a quiet spell.

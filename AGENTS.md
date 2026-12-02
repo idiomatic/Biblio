@@ -2,7 +2,7 @@
 ## views
 * holds: view, add, and remove; when the library refuses a removal, say why, including partial refusals.
 * checked out items, borrowing history, search, and advanced search.
-* on macOS the search field sits atop the Search view, its results scrolling beneath it (as in Phonotheque's book search), not in the toolbar.
+* on macOS the search field is AppKit's own, atop the Search view, its results scrolling beneath it (as in Phonotheque's book search), not in the toolbar; dropped text searches even while it's being edited.
 * New Titles: one "View All New Titles" list, without the recent_arrivals grid; "Just Arrived", "On Order", and "Filter by" may become filters.
 * filter lists by format, searches by facets, and holds by "Ready", "Not Ready", and "On Order", with count badges.
 * sidebar badges show hold and checked out counts, fetched at launch; lists have no item-count footer.
