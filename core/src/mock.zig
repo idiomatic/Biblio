@@ -375,7 +375,9 @@ const Mock = struct {
         try str(&w.writer, p.get("barcode").str(a) orelse "");
         try w.writer.writeAll(",\"preferredLocations\":[");
         try str(&w.writer, m.acct.pickup);
-        try w.writer.print("],\"borrowingHistoryEnabled\":{s}}}}}}}}}", .{if (m.acct.history_enabled) "true" else "false"});
+        try w.writer.writeAll("],\"digitalNotificationEmail\":");
+        try str(&w.writer, m.acct.email);
+        try w.writer.print(",\"borrowingHistoryEnabled\":{s}}}}}}}}}", .{if (m.acct.history_enabled) "true" else "false"});
         return reply(a, 200, w.written());
     }
 
@@ -766,6 +768,9 @@ const Mock = struct {
         for (m.acct.holds.items) |h| if (std.mem.eql(u8, h.bib, id)) {
             return reply(a, 200, "{\"failures\":[{\"message\":\"You already have a hold on this item.\"}]}");
         };
+        // As the live gateway does, a digital hold without an email is a server error.
+        const digital = std.mem.eql(u8, e.material_type, "DIGITAL");
+        if (digital and body.path("materialParams.email").str(a) == null) return reply(a, 500, "{\"message\":\"Internal Server Error\"}");
         const branch = body.path("materialParams.branchId").str(a) orelse m.acct.pickup;
         e.held += 1;
         try m.acct.holds.append(m.arena.allocator(), .{

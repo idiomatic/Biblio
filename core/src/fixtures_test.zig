@@ -234,6 +234,12 @@ test "holds, expiry and re-login" {
     try testing.expectEqualStrings("holdLimit", failure.kind);
     const place = json.parse(a, s.fake.bodies.items[s.fake.bodies.items.len - 1]);
     try testing.expectEqualStrings("BEA", place.path("materialParams.branchId").str(a).?);
+
+    // A digital hold names an email, falling back to the contact email, and no branch.
+    try testing.expectError(error.Unexpected, c.placeHold(a, "S1C9", "DIGITAL", null, &failure));
+    const digital = json.parse(a, s.fake.bodies.items[s.fake.bodies.items.len - 1]);
+    try testing.expectEqualStrings("pat@example.com", digital.path("materialParams.email").str(a).?);
+    try testing.expect(digital.path("materialParams.branchId").str(a) == null);
 }
 
 test "availability sorts available copies first" {

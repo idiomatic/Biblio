@@ -508,6 +508,9 @@ pub const Patron = struct {
     language: []const u8,
     barcode: ?[]const u8 = null,
     preferredPickup: ?[]const u8 = null,
+    /// Where the library emails news of eBook and audiobook holds: the account's own
+    /// "digital notification" address, else the contact email.
+    digitalEmail: ?[]const u8 = null,
     /// Whether the library keeps this account's borrowing history; null if it didn't say.
     borrowingHistoryEnabled: ?bool = null,
 
@@ -520,6 +523,7 @@ pub const Patron = struct {
         out.language = try gpa.dupe(u8, self.language);
         out.barcode = if (self.barcode) |s| try gpa.dupe(u8, s) else null;
         out.preferredPickup = if (self.preferredPickup) |s| try gpa.dupe(u8, s) else null;
+        out.digitalEmail = if (self.digitalEmail) |s| try gpa.dupe(u8, s) else null;
         return out;
     }
 
@@ -530,6 +534,7 @@ pub const Patron = struct {
         gpa.free(self.language);
         if (self.barcode) |s| gpa.free(s);
         if (self.preferredPickup) |s| gpa.free(s);
+        if (self.digitalEmail) |s| gpa.free(s);
     }
 };
 

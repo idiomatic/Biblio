@@ -250,9 +250,11 @@ pub const Client = struct {
             .preferredPickup = account.get("preferredLocations").at(0).str(a) orelse account.path("singleClickHoldsSettings.branchId").str(a),
             .borrowingHistoryEnabled = account.get("borrowingHistoryEnabled").boolean(),
         };
+        patron.digitalEmail = account.get("digitalNotificationEmail").nonEmpty(a) orelse patron.email;
         // For screenshots: hide the real card and email.
         if (c.sample_account.load(.monotonic)) {
             patron.email = "reader@example.com";
+            patron.digitalEmail = patron.email;
             patron.barcode = "21168012345678";
         }
         return patron;
@@ -513,13 +515,24 @@ pub const Client = struct {
     pub fn placeHold(c: *Client, a: Allocator, metadata_id: []const u8, material_type: []const u8, pickup_branch: ?[]const u8, failure: *Failure) Error!void {
         const p = try c.login(a, false, failure);
         var body: std.Io.Writer.Allocating = .init(a);
-        std.json.Stringify.value(.{
+        // An eBook or downloadable audiobook has no pickup branch: the library emails the patron
+        // when it's ready, at the address the website's hold form fills in (the format is chosen
+        // at checkout).
+        const digital = std.mem.eql(u8, material_type, "DIGITAL");
+        const placed = if (digital) std.json.Stringify.value(.{
+            .metadataId = metadata_id,
+            .materialType = material_type,
+            .accountId = p.accountId,
+            .enableSingleClickHolds = false,
+            .materialParams = .{ .errorMessageLocale = c.locale(a), .email = p.digitalEmail },
+        }, .{ .emit_null_optional_fields = false }, &body.writer) else std.json.Stringify.value(.{
             .metadataId = metadata_id,
             .materialType = material_type,
             .accountId = p.accountId,
             .enableSingleClickHolds = false,
             .materialParams = .{ .errorMessageLocale = c.locale(a), .branchId = pickup_branch orelse p.preferredPickup },
-        }, .{ .emit_null_optional_fields = false }, &body.writer) catch return error.OutOfMemory;
+        }, .{ .emit_null_optional_fields = false }, &body.writer);
+        placed catch return error.OutOfMemory;
         const j = c.send(a, "POST", "holds", &.{}, body.written(), true, failure) catch |err| {
             if (err == error.Http and failure.status != null and failure.status.? < 500 and isHoldLimit(a, failure.message, null)) {
                 failure.kind = "holdLimit";
