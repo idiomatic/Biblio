@@ -168,7 +168,12 @@ struct ItemDetailView: View {
             }
         } else if session.accountStatus(for: bib.id) != nil {
             // Checked out: the tag above says so; no hold to place.
-            AvailabilityBadge(bib: bib)
+            VStack(alignment: .leading, spacing: 8) {
+                AvailabilityBadge(bib: bib)
+                if let checkout = session.checkout(for: bib.id), checkout.digital {
+                    DigitalCheckoutButtons(session: session, checkout: checkout, bib: bib)
+                }
+            }
         } else if bib.holdable {
             VStack(alignment: .leading, spacing: 8) {
                 AvailabilityBadge(bib: bib)
@@ -314,6 +319,61 @@ struct ItemDetailView: View {
     private func loadFields() async {
         if let result = try? await session.client.detailFields(bib.id) {
             withAnimation { fields = result }
+        }
+    }
+}
+
+/// A digital checkout's Listen Now (or Read Now), which opens the library's access page, and
+/// Return, which returns it early after asking.
+struct DigitalCheckoutButtons: View {
+    var session: WindowSession
+    var checkout: Checkout
+    var bib: Bib
+    @State private var opening = false
+    @State private var returning = false
+    @State private var confirmReturn = false
+    @Environment(\.openURL) private var openURL
+
+    private var isAudio: Bool { bib.format == "AB" || bib.format.uppercased().contains("AUDIO") }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button {
+                opening = true
+                Task {
+                    if let url = await session.accessURL(checkout) { openURL(url) }
+                    opening = false
+                }
+            } label: {
+                if opening { ProgressView().controlSize(.small) }
+                else if isAudio { Label("Listen Now", systemImage: "headphones").fixedSize() }
+                else { Label("Read Now", systemImage: "book").fixedSize() }
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(opening)
+            .help("Open it in the library’s app, such as Libby, or a browser")
+            if checkout.canReturn {
+                Button {
+                    confirmReturn = true
+                } label: {
+                    if returning { ProgressView().controlSize(.small) }
+                    else { Label("Return", systemImage: "arrow.uturn.backward.circle").fixedSize() }
+                }
+                .buttonStyle(.bordered)
+                .disabled(returning)
+                .confirmationDialog("Return “\(bib.title)” now?", isPresented: $confirmReturn) {
+                    Button("Return", role: .destructive) {
+                        returning = true
+                        Task {
+                            await session.returnCheckout(checkout, title: bib.title)
+                            returning = false
+                        }
+                    }
+                    Button("Keep It", role: .cancel) {}
+                } message: {
+                    Text("You’ll lose access at once. Borrowing it again may mean waiting in line.")
+                }
+            }
         }
     }
 }

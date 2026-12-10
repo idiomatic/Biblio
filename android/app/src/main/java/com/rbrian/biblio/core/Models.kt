@@ -57,6 +57,10 @@ data class Checkout(
     val dueDate: String? = null,
     val checkoutDate: String? = null,
     val timesRenewed: Int? = null,
+    /** An eBook or downloadable audiobook: it expires by itself on its due date, never overdue. */
+    val digital: Boolean = false,
+    /** The library lets it be returned early. */
+    val canReturn: Boolean = false,
 )
 
 data class HistoryEntry(

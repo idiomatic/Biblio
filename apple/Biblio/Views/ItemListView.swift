@@ -560,7 +560,15 @@ struct ItemRow: View {
             // The pickup location is in item detail.
             AccountStatusTag(status: .onHold(ready: h.isReady, position: h.position), hold: h)
         case .checkout(let c):
-            if let due = c.dueDate {
+            if let due = c.dueDate, c.digital {
+                // It expires by itself, so it's never overdue.
+                HStack(spacing: 4) {
+                    Image(systemName: "calendar").imageScale(.small)
+                    Text("Checked out until \(DateText.format(due))")
+                }
+                .font(.callout)
+                .foregroundStyle(.secondary)
+            } else if let due = c.dueDate {
                 HStack(spacing: 4) {
                     Image(systemName: "calendar").imageScale(.small)
                     Text("Due \(DateText.format(due))")

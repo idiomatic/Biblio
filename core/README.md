@@ -417,6 +417,8 @@ when there are four.
 | `biblio_place_hold` | `metadata_id`, `material_type`, `pickup_branch` | — | Yes | Yes |
 | `biblio_cancel_holds` | `biblio_hold_ref` array | `biblio_refusal_list_t` | Yes | Yes |
 | `biblio_check_out` | `metadata_id` | — | Yes | Yes |
+| `biblio_checkout_access_url` | `checkout_id` | `char *` (free with `biblio_free`) | Yes | Yes |
+| `biblio_return_checkout` | `checkout_id`, `metadata_id` | — | Yes | Yes |
 | `biblio_account_settings` | — | `biblio_account_settings_t` | Yes | Yes |
 | `biblio_set_pickup` | `branch_id` | — | Yes | Yes |
 | `biblio_set_language` | `code` | — | Yes | Yes |
@@ -490,6 +492,12 @@ refused.
 with no format, which the patron chooses in the library's app (Libby). It then shows under
 `biblio_checkouts` and the hold is gone. A refusal (such as a title that isn't available yet)
 is `BIBLIO_UNEXPECTED` with the library's reason.
+
+**`biblio_checkout_access_url`** asks for a digital checkout's "Access this item" page, as the
+website does, and returns its URL, which opens the title in the library's app (Libby) or a
+browser. Anything but an https URL is refused (`BIBLIO_UNEXPECTED`), since apps hand it to the
+system to open. **`biblio_return_checkout`** returns a digital checkout early when its
+`can_return` is set; one the library no longer has counts as returned.
 
 **`biblio_account_settings`** reads the current email, preferred pickup branch, and language
 from the library website's account forms. It makes three page requests.
@@ -587,7 +595,7 @@ One row of any list.
 | Type | Fields |
 |---|---|
 | `biblio_hold_t` | `id`, `metadata_id`, `status` (such as `READY_FOR_PICKUP`, `NOT_YET_AVAILABLE`, `IN_TRANSIT`; see `biblio_hold_status_rank`), `position`?, `pickup_location`?, `expiry_date`?, `pickup_by_date`? (for a digital hold, the date to check it out by), `suspend_end_date`?, `can_cancel`, `digital` (an eBook or downloadable audiobook, from its bib's `material_type`) |
-| `biblio_checkout_t` | `id`, `metadata_id`, `status`?, `due_date`?, `checkout_date`?, `times_renewed`? |
+| `biblio_checkout_t` | `id`, `metadata_id`, `status`?, `due_date`?, `checkout_date`?, `times_renewed`?, `digital` (an eBook or downloadable audiobook: expires by itself on `due_date`, never overdue), `can_return` (`biblio_return_checkout` may return it early) |
 | `biblio_history_entry_t` | `id`, `metadata_id`, `checkout_date`?, `returned_date`? |
 
 Dates are passed through as the library sends them.
@@ -790,7 +798,9 @@ Zig 0.17's `std.Io.Threaded` doesn't compile.
   - `biblio --user NAME hold SUBDOMAIN METADATA_ID [MATERIAL_TYPE]`, which places a hold at the
     preferred pickup location (`DIGITAL`: with the account's email),
     `biblio --user NAME cancel SUBDOMAIN HOLD_ID METADATA_ID`, and
-    `biblio --user NAME checkout SUBDOMAIN METADATA_ID`, which checks out a digital title
+    `biblio --user NAME checkout SUBDOMAIN METADATA_ID`, which checks out a digital title,
+    `biblio --user NAME access SUBDOMAIN CHECKOUT_ID`, which prints its "Access this item" URL,
+    and `biblio --user NAME return SUBDOMAIN CHECKOUT_ID METADATA_ID`, which returns it early
 
   Keep live testing light, and don't change real accounts without meaning to.
 - **A mock library.** `BIBLIO_MOCK=core/mock/video` (or `books`) serves a fictional library

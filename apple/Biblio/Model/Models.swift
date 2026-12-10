@@ -103,7 +103,7 @@ nonisolated struct ListEntry: Identifiable, Hashable, Sendable {
     var accountStatus: AccountStatus? {
         switch kind {
         case .hold(let h): .onHold(ready: h.isReady, position: h.position)
-        case .checkout(let c): .checkedOut(due: c.dueDate)
+        case .checkout(let c): .checkedOut(due: c.dueDate, digital: c.digital)
         case .catalog, .history: catalogStatus
         }
     }
@@ -112,7 +112,8 @@ nonisolated struct ListEntry: Identifiable, Hashable, Sendable {
 /// The signed-in account's current relationship to a catalog item.
 nonisolated enum AccountStatus: Hashable, Sendable {
     case onHold(ready: Bool, position: Int?)
-    case checkedOut(due: String?)
+    /// `digital`: an eBook or downloadable audiobook, checked out until `due`, never overdue.
+    case checkedOut(due: String?, digital: Bool = false)
 }
 
 nonisolated struct Hold: Hashable, Sendable {
@@ -136,6 +137,10 @@ nonisolated struct Checkout: Hashable, Sendable {
     var dueDate: String?
     var checkoutDate: String?
     var timesRenewed: Int?
+    /// An eBook or downloadable audiobook: it expires by itself on its due date, never overdue.
+    var digital = false
+    /// The library lets it be returned early.
+    var canReturn = false
 }
 
 nonisolated struct HistoryEntry: Hashable, Sendable {

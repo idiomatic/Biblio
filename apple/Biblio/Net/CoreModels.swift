@@ -52,7 +52,8 @@ nonisolated extension Checkout {
     init(_ c: biblio_checkout_t) {
         self.init(id: string(c.id) ?? "", metadataId: string(c.metadata_id) ?? "", status: string(c.status),
                   dueDate: string(c.due_date), checkoutDate: string(c.checkout_date),
-                  timesRenewed: c.has_times_renewed ? Int(c.times_renewed) : nil)
+                  timesRenewed: c.has_times_renewed ? Int(c.times_renewed) : nil,
+                  digital: c.digital, canReturn: c.can_return)
     }
 }
 
@@ -64,9 +65,9 @@ nonisolated extension HistoryEntry {
 }
 
 nonisolated extension AccountStatus {
-    init(_ c: biblio_account_status_t) {
+    init(_ c: biblio_account_status_t, digital: Bool = false) {
         self = string(c.kind) == "checkedOut"
-            ? .checkedOut(due: string(c.due))
+            ? .checkedOut(due: string(c.due), digital: digital)
             : .onHold(ready: c.ready, position: c.has_position ? Int(c.position) : nil)
     }
 }
@@ -83,8 +84,9 @@ nonisolated extension ListEntry {
         default: kind = .catalog
         }
         let isCatalog = kind == .catalog
-        self.init(id: string(c.id) ?? "", bib: Bib(c.bib), kind: kind, serverIndex: Int(c.server_index),
-                  catalogStatus: isCatalog ? c.account_status.map { AccountStatus($0.pointee) } : nil,
+        let bib = Bib(c.bib)
+        self.init(id: string(c.id) ?? "", bib: bib, kind: kind, serverIndex: Int(c.server_index),
+                  catalogStatus: isCatalog ? c.account_status.map { AccountStatus($0.pointee, digital: bib.materialType == "DIGITAL") } : nil,
                   catalogHold: isCatalog ? hold : nil)
     }
 }

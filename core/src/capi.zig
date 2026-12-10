@@ -107,6 +107,10 @@ pub const Checkout = extern struct {
     checkout_date: OptStr,
     has_times_renewed: bool,
     times_renewed: i64,
+    /// An eBook or downloadable audiobook: it expires by itself on its due date, never overdue.
+    digital: bool,
+    /// The library lets it be returned early (biblio_return_checkout).
+    can_return: bool,
 };
 
 pub const HistoryEntry = extern struct {
@@ -662,6 +666,24 @@ pub export fn biblio_place_hold(h: ?*Handle, metadata_id: Str, material_type: Op
 /// listening in the library's app (Libby); the format is chosen there.
 pub export fn biblio_check_out(h: ?*Handle, metadata_id: Str, err: ?*Error) Result {
     return perform(h, err, Client.checkOut, .{std.mem.span(metadata_id)});
+}
+
+/// The link the library gives a digital checkout ("Access this item"): a page that opens it in
+/// the library's app (Libby) or a browser. `*url` is an https URL; free it with biblio_free.
+pub export fn biblio_checkout_access_url(h: ?*Handle, checkout_id: Str, url: ?*?[*:0]u8, err: ?*Error) Result {
+    const c = clientOf(h, err) orelse return .bad_request;
+    var w = Work.init();
+    defer w.deinit();
+    const link = c.accessUrl(w.a(), std.mem.span(checkout_id), &w.failure) catch |e|
+        return if (e == error.OutOfMemory) outOfMemory(err) else fail(err, w.failure);
+    const s = root.hostString(link) orelse return outOfMemory(err);
+    if (url) |o| o.* = s else root.biblio_free(s);
+    return .ok;
+}
+
+/// Returns a digital checkout early, when its `can_return` is set.
+pub export fn biblio_return_checkout(h: ?*Handle, checkout_id: Str, metadata_id: Str, err: ?*Error) Result {
+    return perform(h, err, Client.returnCheckout, .{ std.mem.span(checkout_id), std.mem.span(metadata_id) });
 }
 
 /// On success `*refused` lists the holds the library declined to cancel (often empty).

@@ -169,6 +169,8 @@ typedef struct {
     const char *checkout_date;
     bool has_times_renewed;
     int64_t times_renewed;
+    bool digital;    /* an eBook or downloadable audiobook: expires by itself on due_date, never overdue */
+    bool can_return; /* biblio_return_checkout may return it early */
 } biblio_checkout_t;
 
 typedef struct {
@@ -457,6 +459,12 @@ biblio_result biblio_place_hold(biblio_client *client, const char *metadata_id, 
 /* Checks out an eBook or downloadable audiobook, typically a ready hold, for the library's app
  * (Libby), where its format is chosen. */
 biblio_result biblio_check_out(biblio_client *client, const char *metadata_id, biblio_error *err);
+/* A digital checkout's "Access this item" link, an https page that opens it in the library's app
+ * (Libby) or a browser. Free *url with biblio_free. */
+biblio_result biblio_checkout_access_url(biblio_client *client, const char *checkout_id, char **url, biblio_error *err);
+/* Returns a digital checkout early, when its can_return is set. */
+biblio_result biblio_return_checkout(biblio_client *client, const char *checkout_id, const char *metadata_id,
+                                     biblio_error *err);
 /* *refused lists the holds the library declined to cancel (often none). */
 /* holds may be NULL when count is 0. */
 biblio_result biblio_cancel_holds(biblio_client *client, const biblio_hold_ref *holds, size_t count,

@@ -98,7 +98,7 @@ const HoldRecord = struct {
     pickup_by_days: ?i64,
 };
 
-const CheckoutRecord = struct { bib: []const u8, due_days: i64, out_days: i64, renewed: i64 };
+const CheckoutRecord = struct { id: []const u8, bib: []const u8, due_days: i64, out_days: i64, renewed: i64 };
 const HistoryRecord = struct { bib: []const u8, out_days: i64, returned_days: i64 };
 
 const Branch = struct { id: []const u8, name: []const u8 };
@@ -231,6 +231,7 @@ const Mock = struct {
         for (data.get("checkouts").items()) |c| {
             const cj = J.of(c);
             try checkouts.append(a, .{
+                .id = try std.fmt.allocPrint(a, "C{d}", .{checkouts.items.len + 1}),
                 .bib = cj.get("bib").str(a) orelse continue,
                 .due_days = cj.get("dueDays").int() orelse 0,
                 .out_days = cj.get("outDays").int() orelse 0,
@@ -314,6 +315,11 @@ const Mock = struct {
         }
         if (get and std.mem.eql(u8, rest, "checkouts")) return m.borrowing(a, req, .checkouts);
         if (std.mem.eql(u8, req.method, "POST") and std.mem.eql(u8, rest, "checkouts")) return m.checkOut(a, req);
+        if (std.mem.startsWith(u8, rest, "checkouts/")) {
+            const tail = rest["checkouts/".len..];
+            if (get and std.mem.endsWith(u8, tail, "/fulfilment")) return m.fulfilment(a, tail[0 .. tail.len - "/fulfilment".len]);
+            if (std.mem.eql(u8, req.method, "DELETE")) return m.returnCheckout(a, tail);
+        }
         if (get and std.mem.eql(u8, rest, "borrowinghistory")) return m.borrowing(a, req, .history);
         if (std.mem.endsWith(u8, rest, "/settings/borrowingHistorySetting")) {
             const body = json.parse(a, req.body orelse "");
@@ -437,9 +443,13 @@ const Mock = struct {
         try w.writeAll(",\"actions\":[\"cancel\"]}");
     }
 
-    fn writeCheckout(m: *Mock, a: Allocator, w: *std.Io.Writer, index: usize, c: CheckoutRecord) !void {
-        try w.print("{{\"checkoutId\":\"C{d}\",\"metadataId\":", .{index + 1});
+    fn writeCheckout(m: *Mock, a: Allocator, w: *std.Io.Writer, c: CheckoutRecord) !void {
+        try w.writeAll("{\"checkoutId\":");
+        try str(w, c.id);
+        try w.writeAll(",\"metadataId\":");
         try str(w, c.bib);
+        // A digital checkout says so, and may be returned early, as the gateway's do.
+        if (m.entry(c.bib)) |e| if (std.mem.eql(u8, e.material_type, "DIGITAL")) try w.writeAll(",\"materialType\":\"DIGITAL\",\"checkInEnabled\":true");
         try w.writeAll(",\"dueDate\":");
         try str(w, m.date(a, c.due_days));
         try w.writeAll(",\"checkoutDate\":");
@@ -535,7 +545,7 @@ const Mock = struct {
                 if (!first) try w.writer.writeByte(',');
                 first = false;
                 try w.writer.print("\"c{d}\":", .{i});
-                try m.writeCheckout(a, &w.writer, i, c);
+                try m.writeCheckout(a, &w.writer, c);
             }
             try w.writer.writeByte('}');
         }
@@ -734,7 +744,7 @@ const Mock = struct {
             try w.writer.print("\"{s}{d}\":", .{ entity_key[0..1], r.index });
             switch (kind) {
                 .holds => try m.writeHold(a, &w.writer, m.acct.holds.items[r.index]),
-                .checkouts => try m.writeCheckout(a, &w.writer, r.index, m.acct.checkouts[r.index]),
+                .checkouts => try m.writeCheckout(a, &w.writer, m.acct.checkouts[r.index]),
                 .history => {
                     const h = m.acct.history[r.index];
                     try w.writer.print("{{\"borrowingHistoryId\":\"B{d}\",\"metadataId\":", .{r.index + 1});
@@ -808,8 +818,33 @@ const Mock = struct {
         const arena = m.arena.allocator();
         const checkouts = try arena.alloc(CheckoutRecord, m.acct.checkouts.len + 1);
         @memcpy(checkouts[1..], m.acct.checkouts);
-        checkouts[0] = .{ .bib = e.id, .due_days = 21, .out_days = 0, .renewed = 0 };
+        checkouts[0] = .{ .id = try std.fmt.allocPrint(arena, "C{d}", .{m.next_hold}), .bib = e.id, .due_days = 21, .out_days = 0, .renewed = 0 };
+        m.next_hold += 1;
         m.acct.checkouts = checkouts;
+        return reply(a, 200, "{}");
+    }
+
+    fn checkoutIndex(m: *Mock, id: []const u8) ?usize {
+        for (m.acct.checkouts, 0..) |c, i| if (std.mem.eql(u8, c.id, id)) return i;
+        return null;
+    }
+
+    /// The "Access this item" link: a placeholder page, since there's no Libby for the mock.
+    fn fulfilment(m: *Mock, a: Allocator, id: []const u8) !http.Response {
+        const i = m.checkoutIndex(id) orelse return reply(a, 404, "{\"error\":{\"classification\":\"CheckoutDoesNotExist\",\"message\":\"This checkout can’t be found.\"}}");
+        return reply(a, 200, try std.fmt.allocPrint(a, "{{\"borrowing\":{{\"checkouts\":{{\"fulfilment\":{{\"url\":\"https://example.com/libby/{s}\"}}}}}}}}", .{m.acct.checkouts[i].bib}));
+    }
+
+    /// Returns a digital checkout early.
+    fn returnCheckout(m: *Mock, a: Allocator, id: []const u8) !http.Response {
+        const i = m.checkoutIndex(id) orelse return reply(a, 200, "{\"error\":{\"classification\":\"CheckoutDoesNotExist\",\"message\":\"This checkout can’t be found.\"}}");
+        const e = m.entry(m.acct.checkouts[i].bib) orelse return reply(a, 200, "{}");
+        if (!std.mem.eql(u8, e.material_type, "DIGITAL")) return reply(a, 200, "{\"error\":{\"message\":\"Return this item at the library.\"}}");
+        const arena = m.arena.allocator();
+        const rest = try arena.alloc(CheckoutRecord, m.acct.checkouts.len - 1);
+        @memcpy(rest[0..i], m.acct.checkouts[0..i]);
+        @memcpy(rest[i..], m.acct.checkouts[i + 1 ..]);
+        m.acct.checkouts = rest;
         return reply(a, 200, "{}");
     }
 

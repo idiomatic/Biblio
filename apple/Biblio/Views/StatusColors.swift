@@ -20,7 +20,7 @@ enum StatusColors {
         switch status {
         case .onHold(ready: true, _): .green
         case .onHold: .blue
-        case .checkedOut(let due): due.map(DateText.isPast) == true ? .red : .purple
+        case .checkedOut(let due, let digital): !digital && due.map(DateText.isPast) == true ? .red : .purple
         }
     }
 }
@@ -69,7 +69,8 @@ extension AccountStatus {
         case .onHold(ready: true, _): "Ready for pickup"
         case .onHold(_, let position?): "On hold · #\(position) in line"
         case .onHold: "On hold"
-        case .checkedOut(let due?): DateText.isPast(due) ? "Overdue" : "Checked out · due \(DateText.format(due))"
+        case .checkedOut(let due?, true): "Checked out until \(DateText.format(due))"
+        case .checkedOut(let due?, false): DateText.isPast(due) ? "Overdue" : "Checked out · due \(DateText.format(due))"
         case .checkedOut: "Checked out"
         }
     }

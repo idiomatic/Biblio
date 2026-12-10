@@ -404,7 +404,7 @@ final class WindowSession {
         do {
             try await client.checkOut(hold.metadataId)
             show(String(localized: "Checked out “\(title)”. Open it in the library’s app, such as Libby."))
-            for list in [searchList, newTitlesList] { list.setAccountStatus(.checkedOut(due: nil), for: hold.metadataId) }
+            for list in [searchList, newTitlesList] { list.setAccountStatus(.checkedOut(due: nil, digital: true), for: hold.metadataId) }
             holdsList.remove { entry in
                 if case .hold(let h) = entry.kind { return h.id == hold.id }
                 return false
@@ -413,6 +413,40 @@ final class WindowSession {
         } catch {
             show(error.localizedDescription, isError: true)
         }
+    }
+
+    /// Returns a digital checkout early: it leaves Checked Out at once.
+    func returnCheckout(_ checkout: Checkout, title: String) async {
+        do {
+            try await client.returnCheckout(checkout)
+            show(String(localized: "Returned “\(title)”."))
+            for list in [searchList, newTitlesList] { list.setAccountStatus(nil, for: checkout.metadataId) }
+            checkoutsList.remove { entry in
+                if case .checkout(let c) = entry.kind { return c.id == checkout.id }
+                return false
+            }
+        } catch {
+            show(error.localizedDescription, isError: true)
+        }
+    }
+
+    /// A digital checkout's "Access this item" page, where the library's app or a browser takes
+    /// over; nil, with the reason shown, if the library gives none.
+    func accessURL(_ checkout: Checkout) async -> URL? {
+        do {
+            return try await client.accessURL(checkout)
+        } catch {
+            show(error.localizedDescription, isError: true)
+            return nil
+        }
+    }
+
+    /// This account's checkout of an item, if Checked Out has it.
+    func checkout(for metadataId: String) -> Checkout? {
+        for entry in checkoutsList.entries where entry.bib.id == metadataId {
+            if case .checkout(let c) = entry.kind { return c }
+        }
+        return nil
     }
 
     /// This account's hold on an item, from whichever of this window's lists knows it.

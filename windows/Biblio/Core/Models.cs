@@ -25,7 +25,8 @@ public sealed record Hold(string Id, string MetadataId, string Status, int? Posi
     public string StatusName => Core.HoldStatusName(Status);
 }
 
-public sealed record Checkout(string Id, string MetadataId, string? Status, string? DueDate, string? CheckoutDate, int? TimesRenewed);
+public sealed record Checkout(string Id, string MetadataId, string? Status, string? DueDate, string? CheckoutDate, int? TimesRenewed,
+    bool Digital = false, bool CanReturn = false);
 public sealed record HistoryEntry(string Id, string MetadataId, string? CheckoutDate, string? ReturnedDate);
 
 /// <summary>The account's relationship to an item; Kind is "onHold" or "checkedOut".</summary>

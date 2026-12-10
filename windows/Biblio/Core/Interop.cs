@@ -47,6 +47,7 @@ internal static unsafe class Interop
         public byte* Id, MetadataId, Status, DueDate, CheckoutDate;
         public byte HasTimesRenewed;
         public long TimesRenewed;
+        public byte Digital, CanReturn;
     }
 
     [StructLayout(LayoutKind.Sequential)] public struct CHistoryEntry { public byte* Id, MetadataId, CheckoutDate, ReturnedDate; }
@@ -616,7 +617,8 @@ internal static unsafe class Interop
         Str(e.Id), ToBib(e.Bib), Str(e.Kind), (int)e.ServerIndex,
         e.Hold == null ? null : ToHold(e.Hold),
         e.Checkout == null ? null : new Checkout(Str(e.Checkout->Id), Str(e.Checkout->MetadataId), Opt(e.Checkout->Status),
-            Opt(e.Checkout->DueDate), Opt(e.Checkout->CheckoutDate), e.Checkout->HasTimesRenewed != 0 ? (int)e.Checkout->TimesRenewed : null),
+            Opt(e.Checkout->DueDate), Opt(e.Checkout->CheckoutDate), e.Checkout->HasTimesRenewed != 0 ? (int)e.Checkout->TimesRenewed : null,
+            e.Checkout->Digital != 0, e.Checkout->CanReturn != 0),
         e.History == null ? null : new HistoryEntry(Str(e.History->Id), Str(e.History->MetadataId), Opt(e.History->CheckoutDate), Opt(e.History->ReturnedDate)),
         e.AccountStatus == null ? null : new AccountStatus(Str(e.AccountStatus->Kind), e.AccountStatus->Ready != 0,
             e.AccountStatus->HasPosition != 0 ? (int)e.AccountStatus->Position : null, Opt(e.AccountStatus->Due)));

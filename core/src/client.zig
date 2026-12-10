@@ -567,6 +567,38 @@ pub const Client = struct {
         }
     }
 
+    /// The "Access this item" link of a digital checkout, as the website asks for it: a page
+    /// that opens the title in the library's app (Libby) or a browser. Only https links pass,
+    /// since the app hands them to the system to open.
+    pub fn accessUrl(c: *Client, a: Allocator, checkout_id: []const u8, failure: *Failure) Error![]const u8 {
+        const p = try c.login(a, false, failure);
+        const account = try std.fmt.allocPrint(a, "{d}", .{p.accountId});
+        const path = try std.fmt.allocPrint(a, "checkouts/{s}/fulfilment", .{checkout_id});
+        const j = try c.send(a, "GET", path, &.{.{ "accountId", account }}, null, true, failure);
+        const url = j.path("borrowing.checkouts.fulfilment.url").nonEmpty(a) orelse "";
+        if (!std.ascii.startsWithIgnoreCase(url, "https://")) {
+            failure.* = .{ .kind = "unexpected", .message = j.path("error.message").nonEmpty(a) orelse "The library didn’t give a link to open this item. Try its app, such as Libby." };
+            return error.Unexpected;
+        }
+        return url;
+    }
+
+    /// Returns a digital checkout early, as the website's Return does.
+    pub fn returnCheckout(c: *Client, a: Allocator, checkout_id: []const u8, metadata_id: []const u8, failure: *Failure) Error!void {
+        const p = try c.login(a, false, failure);
+        var body: std.Io.Writer.Allocating = .init(a);
+        std.json.Stringify.value(.{ .metadataId = metadata_id, .accountId = p.accountId }, .{}, &body.writer) catch return error.OutOfMemory;
+        const path = try std.fmt.allocPrint(a, "checkouts/{s}", .{checkout_id});
+        const j = try c.send(a, "DELETE", path, &.{}, body.written(), true, failure);
+        // Already returned (or expired) is what was asked for.
+        if (std.mem.eql(u8, j.path("error.classification").str(a) orelse "", "CheckoutDoesNotExist")) return;
+        const refusal = j.get("failures").at(0);
+        if (refusal.get("message").nonEmpty(a) orelse j.path("error.message").nonEmpty(a)) |m| {
+            failure.* = .{ .kind = "unexpected", .message = m };
+            return error.Unexpected;
+        }
+    }
+
     /// Whether a refused hold says the account has as many holds as the library allows. The
     /// gateway has been seen to say so only in English words ("You have reached the maximum
     /// number of holds."); a code naming a limit or maximum counts too.

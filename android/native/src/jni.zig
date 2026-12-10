@@ -1417,7 +1417,7 @@ test "constructor signatures match the Kotlin models" {
     const expect = std.testing.expectEqualStrings;
     try expect("(" ++ S ++ S ++ S ++ L ++ S ++ S ++ S ++ S ++ S ++ S ++ S ++ S ++ "Z" ++ S ++ "IIII" ++ S ++ ")V", comptime constructor(capi.Bib));
     try expect("(" ++ S ++ S ++ S ++ I ++ S ++ S ++ S ++ S ++ "ZZ)V", comptime constructor(capi.Hold));
-    try expect("(" ++ S ++ S ++ S ++ S ++ S ++ I ++ ")V", comptime constructor(capi.Checkout));
+    try expect("(" ++ S ++ S ++ S ++ S ++ S ++ I ++ "ZZ)V", comptime constructor(capi.Checkout));
     try expect("(" ++ S ++ "Z" ++ I ++ S ++ ")V", comptime constructor(capi.AccountStatus));
     try expect("(" ++ S ++ "Lcom/rbrian/biblio/core/Bib;" ++ S ++ "ILcom/rbrian/biblio/core/Hold;Lcom/rbrian/biblio/core/Checkout;" ++
         "Lcom/rbrian/biblio/core/HistoryEntry;Lcom/rbrian/biblio/core/AccountStatus;)V", comptime constructor(capi.ListEntry));

@@ -400,9 +400,14 @@ struct CardsHoldSection: View {
                 if let hold = combined.sessions[login].hold(for: bib.id) {
                     holdRow(login, hold)
                 } else if let status = combined.sessions[login].accountStatus(for: bib.id) {
-                    HStack {
+                    HStack(alignment: .top) {
                         CardChip(style: combined.style(login))
-                        AccountStatusTag(status: status, hold: combined.sessions[login].hold(for: bib.id))
+                        VStack(alignment: .leading, spacing: 6) {
+                            AccountStatusTag(status: status, hold: combined.sessions[login].hold(for: bib.id))
+                            if let checkout = combined.sessions[login].checkout(for: bib.id), checkout.digital {
+                                DigitalCheckoutButtons(session: combined.sessions[login], checkout: checkout, bib: bib)
+                            }
+                        }
                     }
                 }
             }

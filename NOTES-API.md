@@ -13,7 +13,9 @@ Auth headers on every authenticated call: `X-Session-Id`, `X-Access-Token`, `Acc
 | Holds | `GET /holds?accountId&page&sort&locale` | page size fixed at 25; `borrowing.holds.items` = hold ids, `entities.holds`, `entities.bibs` |
 | Place hold | `POST /holds` `{metadataId,materialType,accountId,enableSingleClickHolds,materialParams:{branchId,errorMessageLocale}}` | `DIGITAL` (eBook, downloadable audiobook): `materialParams:{email,errorMessageLocale}` instead, the email from `entities.accounts[id].digitalNotificationEmail` (else `userContact.email`), as the website's hold form fills it in; WCCLS answers a `branchId` with a 500 |
 | Cancel hold | `DELETE /holds` `{accountId,holdIds,metadataIds}` | |
-| Checkouts | `GET /checkouts?accountId&page&sort&locale` | |
+| Checkouts | `GET /checkouts?accountId&page&sort&locale` | a digital one has `materialType` `DIGITAL` and `checkInEnabled` (may be returned early) |
+| Access a digital checkout | `GET /checkouts/{checkoutId}/fulfilment?accountId` | → `borrowing.checkouts.fulfilment.url`, the website's "Access this item" page (OverDrive's, for Libby) |
+| Return a digital checkout | `DELETE /checkouts/{checkoutId}` `{metadataId,accountId}` | early, when the checkout's `checkInEnabled`; `error.classification` `CheckoutDoesNotExist` means it's already gone |
 | Check out (digital) | `POST /checkouts` `{metadataId,accountId,format:null,duration:null}` | an eBook or downloadable audiobook, such as a ready hold, as the website's Check Out button sends it; the format is chosen later in Libby; a refusal is `error.{classification,message}` (`TitleNotAvailable`) |
 | Borrowing history | `GET /borrowinghistory?accountId&page&locale` | assumed newest first (the borrowed-before index checks: checkout dates never increase down a page, and new entries equal the growth of `pagination.count`) |
 | Borrowing history setting | `PUT /accounts/{accountId}/settings/borrowingHistorySetting` `{enabled}` | current value: `entities.accounts[id].borrowingHistoryEnabled` in the login response |

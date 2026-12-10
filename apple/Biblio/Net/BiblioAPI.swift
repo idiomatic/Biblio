@@ -99,6 +99,25 @@ extension BiblioClient {
         try await perform { biblio_check_out($0, metadataId, $1) }
     }
 
+    /// A digital checkout's "Access this item" page, which opens it in the library's app or a browser.
+    func accessURL(_ checkout: Checkout) async throws -> URL {
+        let id = checkout.id
+        return try await run { client in
+            var url: UnsafeMutablePointer<CChar>?
+            try Core.check { biblio_checkout_access_url(client, id, &url, $0) }
+            defer { biblio_free(url) }
+            guard let link = string(url).flatMap(URL.init(string:)) else {
+                throw BiblioError.unexpected("The library didn’t give a link to open this item.")
+            }
+            return link
+        }
+    }
+
+    /// Returns a digital checkout early.
+    func returnCheckout(_ checkout: Checkout) async throws {
+        try await perform { biblio_return_checkout($0, checkout.id, checkout.metadataId, $1) }
+    }
+
     /// Cancels holds and returns the ones the library refused, with its reason
     /// (some libraries don't allow canceling holds that are ready for pickup).
     @discardableResult

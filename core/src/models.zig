@@ -251,6 +251,10 @@ pub const Checkout = struct {
     dueDate: ?[]const u8 = null,
     checkoutDate: ?[]const u8 = null,
     timesRenewed: ?i64 = null,
+    /// An eBook or downloadable audiobook: it expires by itself on its due date, never overdue.
+    digital: bool = false,
+    /// The library lets a digital checkout be returned early.
+    canReturn: bool = false,
 
     pub fn parse(a: Allocator, j: J) ?Checkout {
         const id = j.get("checkoutId").str(a) orelse j.get("id").str(a) orelse return null;
@@ -262,6 +266,8 @@ pub const Checkout = struct {
             .dueDate = j.get("dueDate").nonEmpty(a),
             .checkoutDate = j.get("checkoutDate").nonEmpty(a) orelse j.get("checkedOutDate").nonEmpty(a),
             .timesRenewed = j.get("timesRenewed").int() orelse j.get("renewals").int(),
+            .digital = std.mem.eql(u8, j.get("materialType").str(a) orelse "", "DIGITAL"),
+            .canReturn = j.get("checkInEnabled").boolean() orelse false,
         };
     }
 };
@@ -714,7 +720,8 @@ pub fn borrowingPage(a: Allocator, json: J, kind: BorrowingKind, page: i64) List
                 }) catch {};
             },
             .checkouts => {
-                const c = Checkout.parse(a, e) orelse continue;
+                var c = Checkout.parse(a, e) orelse continue;
+                if (bib_from_entities) |b| c.digital = c.digital or std.mem.eql(u8, b.materialType, "DIGITAL");
                 entries.append(a, .{
                     .id = std.fmt.allocPrint(a, "co-{s}", .{c.id}) catch continue,
                     .bib = bib_from_entities orelse Bib.placeholder(c.metadataId, untitled),
@@ -964,4 +971,20 @@ test "a hold on a digital title is digital" {
     ), .holds, 1);
     try std.testing.expect(page.entries[0].hold.?.digital);
     try std.testing.expect(!page.entries[1].hold.?.digital);
+}
+
+test "a digital checkout is digital and may be returned" {
+    var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const page = borrowingPage(a, @import("json.zig").parse(a,
+        \\{"borrowing":{"checkouts":{"items":["c1","c2"]}},
+        \\ "entities":{"checkouts":{
+        \\   "c1":{"checkoutId":"C1","metadataId":"S1C1","materialType":"DIGITAL","checkInEnabled":true,"dueDate":"2026-12-17"},
+        \\   "c2":{"checkoutId":"C2","metadataId":"S1C2","dueDate":"2026-12-17"}}}}
+    ), .checkouts, 1);
+    try std.testing.expect(page.entries[0].checkout.?.digital);
+    try std.testing.expect(page.entries[0].checkout.?.canReturn);
+    try std.testing.expect(!page.entries[1].checkout.?.digital);
+    try std.testing.expect(!page.entries[1].checkout.?.canReturn);
 }

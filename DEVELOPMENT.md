@@ -127,6 +127,9 @@ Bring the GNOME, Android, Windows, and terminal apps to the Apple app's features
 - Digital holds: say "Ready to check out" (`biblio_digital_hold_status_name` when the hold's
   `digital` is set), hide the pickup location, and offer Check Out (`biblio_check_out`) in item
   detail. Windows and Android carry `digital` already; neither app uses it yet.
+- Digital checkouts: say "Checked out until …" and never "Overdue" (the checkout's `digital`),
+  and offer Listen Now or Read Now (`biblio_checkout_access_url`) and Return
+  (`biblio_return_checkout`, when `can_return`) in item detail.
 
 #### GNOME
 

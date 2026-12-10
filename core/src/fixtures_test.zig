@@ -122,6 +122,12 @@ const Fake = struct {
         if (std.mem.endsWith(u8, path, "/catalogbibs/S1C1")) return ok(details_json);
         // A refusal that mentions the session is still a refusal, not an expired session.
         if (std.mem.endsWith(u8, path, "/checkouts")) return .{ .status = 400, .url = "", .headers = &.{}, .body = "{\"error\":{\"message\":\"Invalid session parameter\"}}" };
+        if (std.mem.endsWith(u8, path, "/checkouts/C1/fulfilment")) return ok("{\"borrowing\":{\"checkouts\":{\"fulfilment\":{\"url\":\"https://read.example/C1\"}}}}");
+        if (std.mem.endsWith(u8, path, "/checkouts/C2/fulfilment")) return ok("{\"borrowing\":{\"checkouts\":{\"fulfilment\":{\"url\":\"javascript:alert(1)\"}}}}");
+        if (std.mem.endsWith(u8, path, "/checkouts/C1") and std.mem.eql(u8, req.method, "DELETE")) return ok("{}");
+        if (std.mem.endsWith(u8, path, "/checkouts/C2") and std.mem.eql(u8, req.method, "DELETE")) {
+            return ok("{\"error\":{\"classification\":\"CheckoutDoesNotExist\",\"message\":\"Gone\"}}");
+        }
         if (std.mem.endsWith(u8, path, "/holds") and std.mem.eql(u8, req.method, "GET")) return ok(holds_json);
         if (std.mem.endsWith(u8, path, "/holds") and std.mem.eql(u8, req.method, "DELETE")) {
             return ok("{\"failures\":[{\"id\":\"H1\",\"message\":\"Ready holds can't be canceled.\"}]}");
@@ -249,6 +255,16 @@ test "holds, expiry and re-login" {
     } else return error.TestUnexpectedResult;
     try testing.expectEqual(@as(?i64, 7), out.get("accountId").int());
     try testing.expect(out.get("format").isNull());
+
+    // A digital checkout's link is the library's https page, and nothing else.
+    try testing.expectEqualStrings("https://read.example/C1", try c.accessUrl(a, "C1", &failure));
+    try testing.expectError(error.Unexpected, c.accessUrl(a, "C2", &failure));
+    // Returning sends the title and account; one already gone counts as returned.
+    try c.returnCheckout(a, "C1", "S7C1", &failure);
+    const returned = json.parse(a, s.fake.bodies.items[s.fake.bodies.items.len - 1]);
+    try testing.expectEqualStrings("S7C1", returned.get("metadataId").str(a).?);
+    try testing.expectEqualStrings("DELETE", s.fake.sent.items[s.fake.sent.items.len - 1][0..6]);
+    try c.returnCheckout(a, "C2", "S7C2", &failure);
 }
 
 test "availability sorts available copies first" {
