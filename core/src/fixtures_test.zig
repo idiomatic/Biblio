@@ -240,6 +240,15 @@ test "holds, expiry and re-login" {
     const digital = json.parse(a, s.fake.bodies.items[s.fake.bodies.items.len - 1]);
     try testing.expectEqualStrings("pat@example.com", digital.path("materialParams.email").str(a).?);
     try testing.expect(digital.path("materialParams.branchId").str(a) == null);
+
+    // Checking out names the title and account, leaving the format to the library's app.
+    c.checkOut(a, "S7C1", &failure) catch {};
+    const out = for (0..s.fake.bodies.items.len) |i| {
+        const body = json.parse(a, s.fake.bodies.items[s.fake.bodies.items.len - 1 - i]);
+        if (std.mem.eql(u8, body.get("metadataId").str(a) orelse "", "S7C1")) break body;
+    } else return error.TestUnexpectedResult;
+    try testing.expectEqual(@as(?i64, 7), out.get("accountId").int());
+    try testing.expect(out.get("format").isNull());
 }
 
 test "availability sorts available copies first" {

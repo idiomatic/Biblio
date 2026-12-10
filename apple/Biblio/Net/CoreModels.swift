@@ -34,14 +34,18 @@ nonisolated extension Hold {
         self.init(id: string(c.id) ?? "", metadataId: string(c.metadata_id) ?? "", status: string(c.status) ?? "",
                   position: c.has_position ? Int(c.position) : nil, pickupLocation: string(c.pickup_location),
                   expiryDate: string(c.expiry_date), pickupByDate: string(c.pickup_by_date),
-                  suspendEndDate: string(c.suspend_end_date), canCancel: c.can_cancel)
+                  suspendEndDate: string(c.suspend_end_date), canCancel: c.can_cancel, digital: c.digital)
     }
 
     /// Where the hold's status falls: ready, in transit, waiting, or paused.
     var rank: biblio_hold_rank { biblio_hold_status_rank(status) }
     var isReady: Bool { rank == BIBLIO_HOLD_READY }
-    /// "Ready for pickup", "In transit", "On hold", or "Paused".
-    var statusName: String { String(cString: biblio_hold_status_name(status)) }
+    /// "Ready for pickup" ("Ready to check out" if digital), "In transit", "On hold", or "Paused".
+    var statusName: String {
+        String(cString: digital ? biblio_digital_hold_status_name(status) : biblio_hold_status_name(status))
+    }
+    /// Ready to check out online, for the library's app (Libby).
+    var canCheckOut: Bool { digital && isReady }
 }
 
 nonisolated extension Checkout {

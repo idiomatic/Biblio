@@ -313,6 +313,7 @@ const Mock = struct {
             if (std.mem.eql(u8, req.method, "DELETE")) return m.cancelHolds(a, req);
         }
         if (get and std.mem.eql(u8, rest, "checkouts")) return m.borrowing(a, req, .checkouts);
+        if (std.mem.eql(u8, req.method, "POST") and std.mem.eql(u8, rest, "checkouts")) return m.checkOut(a, req);
         if (get and std.mem.eql(u8, rest, "borrowinghistory")) return m.borrowing(a, req, .history);
         if (std.mem.endsWith(u8, rest, "/settings/borrowingHistorySetting")) {
             const body = json.parse(a, req.body orelse "");
@@ -783,6 +784,32 @@ const Mock = struct {
         });
         m.next_hold += 1;
         if (m.acct.boom) return reply(a, 500, "{\"message\":\"Internal Server Error\"}");
+        return reply(a, 200, "{}");
+    }
+
+    /// Checks out a digital title: a ready hold on it, or a free license.
+    fn checkOut(m: *Mock, a: Allocator, req: http.Request) !http.Response {
+        const body = json.parse(a, req.body orelse "");
+        const id = body.get("metadataId").str(a) orelse "";
+        const e = m.entry(id) orelse return reply(a, 200, "{\"failures\":[{\"message\":\"This item can’t be found.\"}]}");
+        if (!std.mem.eql(u8, e.material_type, "DIGITAL")) return reply(a, 400, "{\"error\":{\"message\":\"Only digital titles can be checked out online.\"}}");
+        const held = for (m.acct.holds.items, 0..) |h, i| {
+            if (std.mem.eql(u8, h.bib, id)) break i;
+        } else null;
+        if (held) |i| {
+            if (!std.mem.eql(u8, m.acct.holds.items[i].status, "READY_FOR_PICKUP")) {
+                return reply(a, 200, "{\"error\":{\"classification\":\"TitleNotAvailable\",\"message\":\"This title isn’t available to check out yet.\"}}");
+            }
+            _ = m.acct.holds.orderedRemove(i);
+            e.held = @max(0, e.held - 1);
+        } else if (e.count("AVAILABLE") == 0) {
+            return reply(a, 200, "{\"error\":{\"classification\":\"TitleNotAvailable\",\"message\":\"This title isn’t available to check out yet.\"}}");
+        }
+        const arena = m.arena.allocator();
+        const checkouts = try arena.alloc(CheckoutRecord, m.acct.checkouts.len + 1);
+        @memcpy(checkouts[1..], m.acct.checkouts);
+        checkouts[0] = .{ .bib = e.id, .due_days = 21, .out_days = 0, .renewed = 0 };
+        m.acct.checkouts = checkouts;
         return reply(a, 200, "{}");
     }
 

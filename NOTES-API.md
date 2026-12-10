@@ -14,6 +14,7 @@ Auth headers on every authenticated call: `X-Session-Id`, `X-Access-Token`, `Acc
 | Place hold | `POST /holds` `{metadataId,materialType,accountId,enableSingleClickHolds,materialParams:{branchId,errorMessageLocale}}` | `DIGITAL` (eBook, downloadable audiobook): `materialParams:{email,errorMessageLocale}` instead, the email from `entities.accounts[id].digitalNotificationEmail` (else `userContact.email`), as the website's hold form fills it in; WCCLS answers a `branchId` with a 500 |
 | Cancel hold | `DELETE /holds` `{accountId,holdIds,metadataIds}` | |
 | Checkouts | `GET /checkouts?accountId&page&sort&locale` | |
+| Check out (digital) | `POST /checkouts` `{metadataId,accountId,format:null,duration:null}` | an eBook or downloadable audiobook, such as a ready hold, as the website's Check Out button sends it; the format is chosen later in Libby; a refusal is `error.{classification,message}` (`TitleNotAvailable`) |
 | Borrowing history | `GET /borrowinghistory?accountId&page&locale` | assumed newest first (the borrowed-before index checks: checkout dates never increase down a page, and new entries equal the growth of `pagination.count`) |
 | Borrowing history setting | `PUT /accounts/{accountId}/settings/borrowingHistorySetting` `{enabled}` | current value: `entities.accounts[id].borrowingHistoryEnabled` in the login response |
 | Search | `POST /bibs/search` `{query,searchType,page,sort,f_FORMAT,f_on_order,...}` | `catalogSearch.results[].representative`, `entities.bibs[id].{briefInfo,availability,policy}`; `availability.heldCopies` = people waiting |

@@ -548,6 +548,25 @@ pub const Client = struct {
         }
     }
 
+    /// Checks out an eBook or downloadable audiobook, as the website's Check Out button does;
+    /// the format stays unchosen until the patron opens it in the library's app.
+    pub fn checkOut(c: *Client, a: Allocator, metadata_id: []const u8, failure: *Failure) Error!void {
+        const p = try c.login(a, false, failure);
+        var body: std.Io.Writer.Allocating = .init(a);
+        std.json.Stringify.value(.{
+            .metadataId = metadata_id,
+            .accountId = p.accountId,
+            .format = @as(?[]const u8, null),
+            .duration = @as(?i64, null),
+        }, .{}, &body.writer) catch return error.OutOfMemory;
+        const j = try c.send(a, "POST", "checkouts", &.{}, body.written(), true, failure);
+        const refusal = j.get("failures").at(0);
+        if (refusal.get("message").nonEmpty(a) orelse j.path("error.message").nonEmpty(a)) |m| {
+            failure.* = .{ .kind = "unexpected", .message = m };
+            return error.Unexpected;
+        }
+    }
+
     /// Whether a refused hold says the account has as many holds as the library allows. The
     /// gateway has been seen to say so only in English words ("You have reached the maximum
     /// number of holds."); a code naming a limit or maximum counts too.

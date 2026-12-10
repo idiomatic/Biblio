@@ -118,6 +118,9 @@ Bring the GNOME, Android, Windows, and terminal apps to the Apple app's features
 
 - Item detail's Hold has a pickup location menu; drop it and hold at the preferred location.
 - Show a hold's pickup location in item detail below its status, not in list rows.
+- Digital holds: say "Ready to check out" (`biblio_digital_hold_status_name` when the hold's
+  `digital` is set), hide the pickup location, and offer Check Out (`biblio_check_out`) in item
+  detail. Windows and Android carry `digital` already; neither app uses it yet.
 
 #### GNOME
 

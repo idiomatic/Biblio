@@ -118,14 +118,16 @@ struct AccountStatusTag: View {
     }
 
     /// A hold's words, symbol, and color: ready, in transit, paused, or waiting, with its place in line.
-    /// `brief` words a ready hold's date as "Pick up by".
+    /// `brief` words a ready hold's date as "Pick up by" ("Check out by" if digital).
     nonisolated static func describe(_ hold: Hold, brief: Bool = false) -> (String, String, Color) {
         let place = hold.position.map { " · #\($0) in line" } ?? ""
         let name = hold.statusName
         switch hold.rank {
         case BIBLIO_HOLD_READY:
-            guard let by = hold.pickupByDate.map(DateText.format) else { return (name, "bag.fill", .green) }
-            return (brief ? String(localized: "Pick up by \(by)") : name + " by \(by)", "bag.fill", .green)
+            let symbol = hold.digital ? "arrow.down.circle.fill" : "bag.fill"
+            guard let by = hold.pickupByDate.map(DateText.format) else { return (name, symbol, .green) }
+            let short = hold.digital ? String(localized: "Check out by \(by)") : String(localized: "Pick up by \(by)")
+            return (brief ? short : name + " by \(by)", symbol, .green)
         case BIBLIO_HOLD_IN_TRANSIT:
             return (name + place, "shippingbox.fill", .orange)
         case BIBLIO_HOLD_PAUSED:

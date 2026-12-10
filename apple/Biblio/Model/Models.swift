@@ -125,6 +125,8 @@ nonisolated struct Hold: Hashable, Sendable {
     var pickupByDate: String?
     var suspendEndDate: String?
     var canCancel: Bool
+    /// An eBook or downloadable audiobook: checked out online once ready, never picked up.
+    var digital = false
 }
 
 nonisolated struct Checkout: Hashable, Sendable {

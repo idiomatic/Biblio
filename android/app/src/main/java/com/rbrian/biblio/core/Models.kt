@@ -44,6 +44,8 @@ data class Hold(
     val pickupByDate: String? = null,
     val suspendEndDate: String? = null,
     val canCancel: Boolean = false,
+    /** An eBook or downloadable audiobook: checked out online once ready, never picked up. */
+    val digital: Boolean = false,
 ) {
     val isReady get() = status == "READY_FOR_PICKUP"
 }

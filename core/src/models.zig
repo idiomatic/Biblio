@@ -215,6 +215,8 @@ pub const Hold = struct {
     pickupByDate: ?[]const u8 = null,
     suspendEndDate: ?[]const u8 = null,
     canCancel: bool = false,
+    /// An eBook or downloadable audiobook: checked out online once ready, never picked up.
+    digital: bool = false,
 
     pub fn parse(a: Allocator, j: J) ?Hold {
         const id = j.get("holdsId").str(a) orelse j.get("id").str(a) orelse return null;
@@ -700,7 +702,8 @@ pub fn borrowingPage(a: Allocator, json: J, kind: BorrowingKind, page: i64) List
         const untitled = e.get("bibTitle").str(a) orelse "Untitled";
         switch (kind) {
             .holds => {
-                const h = Hold.parse(a, e) orelse continue;
+                var h = Hold.parse(a, e) orelse continue;
+                if (bib_from_entities) |b| h.digital = std.mem.eql(u8, b.materialType, "DIGITAL");
                 entries.append(a, .{
                     .id = std.fmt.allocPrint(a, "hold-{s}", .{h.id}) catch continue,
                     .bib = bib_from_entities orelse Bib.placeholder(h.metadataId, untitled),
@@ -945,4 +948,20 @@ test "on order wording" {
     try std.testing.expect(!mentionsOnOrder("Checked out"));
     try std.testing.expect(!mentionsOnOrder("Reservation order"));
     try std.testing.expect(!mentionsOnOrder("On orders"));
+}
+
+test "a hold on a digital title is digital" {
+    var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const page = borrowingPage(a, @import("json.zig").parse(a,
+        \\{"borrowing":{"holds":{"items":["h1","h2"]}},
+        \\ "entities":{"holds":{
+        \\   "h1":{"holdsId":"H1","metadataId":"S1C1","status":"READY_FOR_PICKUP"},
+        \\   "h2":{"holdsId":"H2","metadataId":"S1C2","status":"READY_FOR_PICKUP"}},
+        \\  "bibs":{"S1C1":{"id":"S1C1","briefInfo":{"title":"Audio","format":"AB"},"policy":{"materialType":"DIGITAL"}},
+        \\           "S1C2":{"id":"S1C2","briefInfo":{"title":"Paper","format":"BK"},"policy":{"materialType":"PHYSICAL"}}}}}
+    ), .holds, 1);
+    try std.testing.expect(page.entries[0].hold.?.digital);
+    try std.testing.expect(!page.entries[1].hold.?.digital);
 }

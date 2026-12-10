@@ -38,7 +38,7 @@ internal static unsafe class Interop
         public byte HasPosition;
         public long Position;
         public byte* PickupLocation, ExpiryDate, PickupByDate, SuspendEndDate;
-        public byte CanCancel;
+        public byte CanCancel, Digital;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -610,7 +610,7 @@ internal static unsafe class Interop
 
     private static Hold ToHold(CHold* h) => new(
         Str(h->Id), Str(h->MetadataId), Str(h->Status), h->HasPosition != 0 ? (int)h->Position : null, Opt(h->PickupLocation),
-        Opt(h->ExpiryDate), Opt(h->PickupByDate), Opt(h->SuspendEndDate), h->CanCancel != 0);
+        Opt(h->ExpiryDate), Opt(h->PickupByDate), Opt(h->SuspendEndDate), h->CanCancel != 0, h->Digital != 0);
 
     private static ListEntry ToEntry(CListEntry e) => new(
         Str(e.Id), ToBib(e.Bib), Str(e.Kind), (int)e.ServerIndex,

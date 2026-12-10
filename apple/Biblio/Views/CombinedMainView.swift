@@ -424,15 +424,26 @@ struct CardsHoldSection: View {
                     HStack(spacing: 8) {
                         status
                         Spacer(minLength: 0)
+                        checkOutButton(login, hold)
                         cancelButton(login, hold)
                     }
                     VStack(alignment: .leading, spacing: 6) {
                         status
-                        cancelButton(login, hold)
+                        HStack(spacing: 8) {
+                            checkOutButton(login, hold)
+                            cancelButton(login, hold)
+                        }
                     }
                 }
                 PickupLine(hold: hold)
             }
+        }
+    }
+
+    @ViewBuilder
+    private func checkOutButton(_ login: Int, _ hold: Hold) -> some View {
+        if hold.canCheckOut {
+            CheckOutButton(session: combined.sessions[login], hold: hold, title: bib.title)
         }
     }
 

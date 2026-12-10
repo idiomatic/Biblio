@@ -94,6 +94,11 @@ extension BiblioClient {
         try await perform { biblio_place_hold($0, bib.id, bib.materialType, pickupBranch, $1) }
     }
 
+    /// Checks out an eBook or downloadable audiobook for the library's app, where its format is chosen.
+    func checkOut(_ metadataId: String) async throws {
+        try await perform { biblio_check_out($0, metadataId, $1) }
+    }
+
     /// Cancels holds and returns the ones the library refused, with its reason
     /// (some libraries don't allow canceling holds that are ready for pickup).
     @discardableResult

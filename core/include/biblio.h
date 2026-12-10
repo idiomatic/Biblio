@@ -158,6 +158,7 @@ typedef struct {
     const char *pickup_by_date;
     const char *suspend_end_date;
     bool can_cancel;
+    bool digital; /* an eBook or downloadable audiobook: checked out online (biblio_check_out) */
 } biblio_hold_t;
 
 typedef struct {
@@ -399,6 +400,9 @@ typedef enum {
 biblio_hold_rank biblio_hold_status_rank(const char *status);
 /* "Ready for pickup", "In transit", "On hold", or "Paused". Static; don't free. No network. */
 const char *biblio_hold_status_name(const char *status);
+/* The same for a digital hold, checked out online rather than picked up: "Ready to check out"
+ * when ready. Static; don't free. No network. */
+const char *biblio_digital_hold_status_name(const char *status);
 /* The year a publication date names ("c2019." gives "2019"), else the date as given; NULL if
  * date is NULL. Free with biblio_free. No network. */
 char *biblio_year(const char *date);
@@ -450,6 +454,9 @@ biblio_result biblio_history(biblio_client *client, int64_t page, const char *so
  * because the account has as many holds as the library allows is BIBLIO_HOLD_LIMIT. */
 biblio_result biblio_place_hold(biblio_client *client, const char *metadata_id, const char *material_type,
                                 const char *pickup_branch, biblio_error *err);
+/* Checks out an eBook or downloadable audiobook, typically a ready hold, for the library's app
+ * (Libby), where its format is chosen. */
+biblio_result biblio_check_out(biblio_client *client, const char *metadata_id, biblio_error *err);
 /* *refused lists the holds the library declined to cancel (often none). */
 /* holds may be NULL when count is 0. */
 biblio_result biblio_cancel_holds(biblio_client *client, const biblio_hold_ref *holds, size_t count,

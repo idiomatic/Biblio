@@ -398,6 +398,23 @@ final class WindowSession {
         }
     }
 
+    /// Checks out a ready eBook or audiobook hold: it leaves Holds for Checked Out, to be read
+    /// or heard in the library's app (Libby).
+    func checkOut(_ hold: Hold, title: String) async {
+        do {
+            try await client.checkOut(hold.metadataId)
+            show(String(localized: "Checked out “\(title)”. Open it in the library’s app, such as Libby."))
+            for list in [searchList, newTitlesList] { list.setAccountStatus(.checkedOut(due: nil), for: hold.metadataId) }
+            holdsList.remove { entry in
+                if case .hold(let h) = entry.kind { return h.id == hold.id }
+                return false
+            }
+            await checkoutsList.reloadAll()
+        } catch {
+            show(error.localizedDescription, isError: true)
+        }
+    }
+
     /// This account's hold on an item, from whichever of this window's lists knows it.
     func hold(for metadataId: String) -> Hold? {
         for list in [holdsList, searchList, newTitlesList] {

@@ -17,7 +17,7 @@ public sealed record Bib(
 }
 
 public sealed record Hold(string Id, string MetadataId, string Status, int? Position, string? PickupLocation,
-    string? ExpiryDate, string? PickupByDate, string? SuspendEndDate, bool CanCancel)
+    string? ExpiryDate, string? PickupByDate, string? SuspendEndDate, bool CanCancel, bool Digital = false)
 {
     public HoldRank Rank => Core.HoldStatusRank(Status);
     public bool IsReady => Rank == HoldRank.Ready;

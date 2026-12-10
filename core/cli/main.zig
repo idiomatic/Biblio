@@ -26,6 +26,7 @@ const usage =
     \\       biblio --user NAME (holds | checkouts | history) SUBDOMAIN
     \\       biblio --user NAME hold SUBDOMAIN METADATA_ID [MATERIAL_TYPE]
     \\       biblio --user NAME cancel SUBDOMAIN HOLD_ID METADATA_ID
+    \\       biblio --user NAME checkout SUBDOMAIN METADATA_ID
     \\The password for --user comes from $BIBLIO_PASSWORD.
     \\
 ;
@@ -69,8 +70,8 @@ pub fn main(init: std.process.Init) !void {
     defer biblio.biblio_client_free(h);
     const c = h.client;
     var failure: biblio.Failure = undefined;
-    const kind = std.meta.stringToEnum(enum { search, availability, holds, checkouts, history, hold, cancel }, command) orelse return w.writeAll(usage);
-    if ((kind == .search or kind == .availability or kind == .hold) and r.len < 3) return w.writeAll(usage);
+    const kind = std.meta.stringToEnum(enum { search, availability, holds, checkouts, history, hold, cancel, checkout }, command) orelse return w.writeAll(usage);
+    if ((kind == .search or kind == .availability or kind == .hold or kind == .checkout) and r.len < 3) return w.writeAll(usage);
     if (kind == .cancel and r.len < 4) return w.writeAll(usage);
     switch (kind) {
         .search => try show(w, c.search(a, .{ .query = r[2] }, &failure) catch return show(w, failure)),
@@ -81,6 +82,10 @@ pub fn main(init: std.process.Init) !void {
         .hold => {
             c.placeHold(a, r[2], if (r.len > 3) r[3] else "PHYSICAL", null, &failure) catch return show(w, failure);
             try show(w, .{ .placed = r[2] });
+        },
+        .checkout => {
+            c.checkOut(a, r[2], &failure) catch return show(w, failure);
+            try show(w, .{ .checkedOut = r[2] });
         },
         .cancel => try show(w, c.cancelHolds(a, &.{.{ .id = r[2], .metadataId = r[3] }}, &failure) catch return show(w, failure)),
     }

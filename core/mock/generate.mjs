@@ -295,5 +295,7 @@ for (const [theme, queries] of [["video", video], ["books", books]]) {
   const again = theme === "video" ? [find(catalog, "Arrival", (b) => b.format === "DVD")]
     : [find(catalog, "Network Effect", () => true), find(catalog, "Rogue Protocol", (b) => b.format === "BOOK_CD")];
   again.forEach((b, i) => acct.history.push({ bib: b.metadataId, outDays: last + 40 + i * 30, returnedDays: last + 28 + i * 30 }));
+  // A downloadable audiobook ready to check out, which has no pickup location.
+  if (theme === "books") acct.holds.push({ bib: find(catalog, "Artificial Condition", (b) => b.format === "AB").metadataId, status: "READY_FOR_PICKUP", pickupByDays: 3, position: 0 });
   write(theme, catalog, acct);
 }

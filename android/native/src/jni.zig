@@ -1416,7 +1416,7 @@ test "constructor signatures match the Kotlin models" {
     const I = "Ljava/lang/Integer;";
     const expect = std.testing.expectEqualStrings;
     try expect("(" ++ S ++ S ++ S ++ L ++ S ++ S ++ S ++ S ++ S ++ S ++ S ++ S ++ "Z" ++ S ++ "IIII" ++ S ++ ")V", comptime constructor(capi.Bib));
-    try expect("(" ++ S ++ S ++ S ++ I ++ S ++ S ++ S ++ S ++ "Z)V", comptime constructor(capi.Hold));
+    try expect("(" ++ S ++ S ++ S ++ I ++ S ++ S ++ S ++ S ++ "ZZ)V", comptime constructor(capi.Hold));
     try expect("(" ++ S ++ S ++ S ++ S ++ S ++ I ++ ")V", comptime constructor(capi.Checkout));
     try expect("(" ++ S ++ "Z" ++ I ++ S ++ ")V", comptime constructor(capi.AccountStatus));
     try expect("(" ++ S ++ "Lcom/rbrian/biblio/core/Bib;" ++ S ++ "ILcom/rbrian/biblio/core/Hold;Lcom/rbrian/biblio/core/Checkout;" ++
@@ -1541,7 +1541,7 @@ test "builds Kotlin models from C structs" {
     defer call.deinit();
     defer FakeJvm.arena.deinit();
     const authors = [_][*:0]const u8{"Herbert, Frank"};
-    const hold: capi.Hold = .{ .id = "h1", .metadata_id = "m1", .status = "READY_FOR_PICKUP", .has_position = true, .position = 3, .pickup_location = "Main", .expiry_date = null, .pickup_by_date = null, .suspend_end_date = null, .can_cancel = true };
+    const hold: capi.Hold = .{ .id = "h1", .metadata_id = "m1", .status = "READY_FOR_PICKUP", .has_position = true, .position = 3, .pickup_location = "Main", .expiry_date = null, .pickup_by_date = null, .suspend_end_date = null, .can_cancel = true, .digital = false };
     const status: capi.AccountStatus = .{ .kind = "onHold", .ready = true, .has_position = false, .position = 0, .due = null };
     const entry: capi.ListEntry = .{
         .id = "e1",
@@ -1555,7 +1555,7 @@ test "builds Kotlin models from C structs" {
     };
     try std.testing.expectEqualStrings(
         "ListEntry(\"e1\", Bib(\"b1\", \"Dune 🏜\", null, [\"Herbert, Frank\"], \"BK\", \"1965\", null, null, null, null, null, \"PHYSICAL\", true, null, 1, 0, 2, 0, \"BK\"), " ++
-            "\"hold\", 2, Hold(\"h1\", \"m1\", \"READY_FOR_PICKUP\", 3, \"Main\", null, null, null, true), null, null, AccountStatus(\"onHold\", true, null, null))",
+            "\"hold\", 2, Hold(\"h1\", \"m1\", \"READY_FOR_PICKUP\", 3, \"Main\", null, null, null, true, false), null, null, AccountStatus(\"onHold\", true, null, null))",
         FakeJvm.render(call.object(entry)),
     );
     const patron: capi.Patron = .{ .owner = null, .user_id = 1234567890123, .account_id = 7, .name = "Pat", .email = null, .language = "en", .barcode = "2", .preferred_pickup = null, .has_borrowing_history_enabled = true, .borrowing_history_enabled = false, .first_name = "Pat" };

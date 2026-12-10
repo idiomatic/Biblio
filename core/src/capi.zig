@@ -95,6 +95,8 @@ pub const Hold = extern struct {
     pickup_by_date: OptStr,
     suspend_end_date: OptStr,
     can_cancel: bool,
+    /// An eBook or downloadable audiobook: checked out online once ready (biblio_check_out).
+    digital: bool,
 };
 
 pub const Checkout = extern struct {
@@ -493,6 +495,15 @@ pub export fn biblio_hold_status_name(status: OptStr) [*:0]const u8 {
     };
 }
 
+/// biblio_hold_status_name for an eBook or downloadable audiobook, which is checked out online
+/// rather than picked up: "Ready to check out" when ready. Static; don't free.
+pub export fn biblio_digital_hold_status_name(status: OptStr) [*:0]const u8 {
+    return switch (biblio_hold_status_rank(status)) {
+        .ready => "Ready to check out",
+        else => biblio_hold_status_name(status),
+    };
+}
+
 /// The year in a publication date ("2019", "c2019.", "[2019?]", "20190312"), or the date as
 /// given if it names none; NULL if `date` is. Free with biblio_free.
 pub export fn biblio_year(date: OptStr) ?[*:0]u8 {
@@ -645,6 +656,12 @@ pub export fn biblio_history(h: ?*Handle, page: i64, sort: OptStr, out: ?*?*List
 /// `material_type` NULL means "PHYSICAL"; `pickup_branch` NULL uses the account's preferred branch.
 pub export fn biblio_place_hold(h: ?*Handle, metadata_id: Str, material_type: OptStr, pickup_branch: OptStr, err: ?*Error) Result {
     return perform(h, err, Client.placeHold, .{ std.mem.span(metadata_id), opt(material_type) orelse "PHYSICAL", opt(pickup_branch) });
+}
+
+/// Checks out an eBook or downloadable audiobook, typically a ready hold, for reading or
+/// listening in the library's app (Libby); the format is chosen there.
+pub export fn biblio_check_out(h: ?*Handle, metadata_id: Str, err: ?*Error) Result {
+    return perform(h, err, Client.checkOut, .{std.mem.span(metadata_id)});
 }
 
 /// On success `*refused` lists the holds the library declined to cancel (often empty).

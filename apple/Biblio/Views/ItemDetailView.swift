@@ -128,8 +128,11 @@ struct ItemDetailView: View {
         } else if let hold = session.hold(for: bib.id) {
             VStack(alignment: .leading, spacing: 8) {
                 AvailabilityBadge(bib: bib)
+                if hold.canCheckOut {
+                    CheckOutButton(session: session, hold: hold, title: bib.title)
+                }
                 if !hold.canCancel {
-                    Label(hold.isReady
+                    Label(hold.isReady && !hold.digital
                           ? "This library doesn’t allow canceling a hold that’s ready for pickup."
                           : "This library doesn’t allow canceling this hold online.",
                           systemImage: "info.circle")
@@ -315,12 +318,36 @@ struct ItemDetailView: View {
     }
 }
 
+/// Checks out a ready eBook or audiobook hold, for reading or listening in the library's app.
+struct CheckOutButton: View {
+    var session: WindowSession
+    var hold: Hold
+    var title: String
+    @State private var working = false
+
+    var body: some View {
+        Button {
+            working = true
+            Task {
+                await session.checkOut(hold, title: title)
+                working = false
+            }
+        } label: {
+            if working { ProgressView().controlSize(.small) }
+            else { Label("Check Out", systemImage: "arrow.down.circle").fixedSize() }
+        }
+        .buttonStyle(.borderedProminent)
+        .disabled(working)
+        .help("Borrow it now, then open it in the library’s app, such as Libby")
+    }
+}
+
 /// Where a hold will be picked up, below its status.
 struct PickupLine: View {
     var hold: Hold
 
     var body: some View {
-        if let location = hold.pickupLocation {
+        if !hold.digital, let location = hold.pickupLocation {
             Label(location, systemImage: "mappin")
                 .font(.caption)
                 .foregroundStyle(.secondary)

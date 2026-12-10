@@ -318,6 +318,7 @@ these columns:
 | `biblio_card_normalize` | `scanned` | String or NULL | No |
 | `biblio_hold_status_rank` | `status` | `biblio_hold_rank` | No |
 | `biblio_hold_status_name` | `status` | Static string | No |
+| `biblio_digital_hold_status_name` | `status` | Static string | No |
 | `biblio_year` | `date` | String, or NULL for NULL | No |
 | `biblio_fetch_image` | `url` | Image bytes and their length | Yes |
 | `biblio_library_icon` | `website`, `subdomain`, `logo`, `*bytes`, `*len` | `biblio_icon_kind`, and image bytes unless `NONE` | Yes |
@@ -373,7 +374,9 @@ left or the rest isn't printable ASCII without spaces.
 `READY_SOON`), `BIBLIO_HOLD_WAITING` (anything else, such as `NOT_YET_AVAILABLE`), and
 `BIBLIO_HOLD_PAUSED` (`SUSPENDED`, `INACTIVE`). The value is what `biblio_list_item.status_rank`
 takes. **`biblio_hold_status_name`** names the group: "Ready for pickup", "In transit",
-"On hold", or "Paused". Its strings are static; don't free them.
+"On hold", or "Paused". **`biblio_digital_hold_status_name`** does the same for a hold whose
+`digital` is set, saying "Ready to check out" when it's ready, since an eBook or downloadable
+audiobook is checked out online, not picked up. Their strings are static; don't free them.
 
 **`biblio_year`** finds the year in a publication date for a list row: `"2019"`, `"20190312"`,
 `"c2019."`, and `"[2019?]"` all give `"2019"`. It takes the first four digits from 1500 to 2099
@@ -413,6 +416,7 @@ when there are four.
 | `biblio_history` | `page`, `sort` | `biblio_list_page_t` | Yes | Yes |
 | `biblio_place_hold` | `metadata_id`, `material_type`, `pickup_branch` | — | Yes | Yes |
 | `biblio_cancel_holds` | `biblio_hold_ref` array | `biblio_refusal_list_t` | Yes | Yes |
+| `biblio_check_out` | `metadata_id` | — | Yes | Yes |
 | `biblio_account_settings` | — | `biblio_account_settings_t` | Yes | Yes |
 | `biblio_set_pickup` | `branch_id` | — | Yes | Yes |
 | `biblio_set_language` | `code` | — | Yes | Yes |
@@ -480,6 +484,12 @@ and `sort` may be NULL.
 library refused, with its reasons. Some libraries won't cancel holds that are ready for
 pickup. If the library refuses without saying which hold, every requested hold is reported
 refused.
+
+**`biblio_check_out`** checks out an eBook or downloadable audiobook, typically a ready hold
+(`digital` and `BIBLIO_HOLD_READY`), as the website's Check Out button does: `POST /checkouts`
+with no format, which the patron chooses in the library's app (Libby). It then shows under
+`biblio_checkouts` and the hold is gone. A refusal (such as a title that isn't available yet)
+is `BIBLIO_UNEXPECTED` with the library's reason.
 
 **`biblio_account_settings`** reads the current email, preferred pickup branch, and language
 from the library website's account forms. It makes three page requests.
@@ -576,7 +586,7 @@ One row of any list.
 
 | Type | Fields |
 |---|---|
-| `biblio_hold_t` | `id`, `metadata_id`, `status` (such as `READY_FOR_PICKUP`, `NOT_YET_AVAILABLE`, `IN_TRANSIT`; see `biblio_hold_status_rank`), `position`?, `pickup_location`?, `expiry_date`?, `pickup_by_date`?, `suspend_end_date`?, `can_cancel` |
+| `biblio_hold_t` | `id`, `metadata_id`, `status` (such as `READY_FOR_PICKUP`, `NOT_YET_AVAILABLE`, `IN_TRANSIT`; see `biblio_hold_status_rank`), `position`?, `pickup_location`?, `expiry_date`?, `pickup_by_date`? (for a digital hold, the date to check it out by), `suspend_end_date`?, `can_cancel`, `digital` (an eBook or downloadable audiobook, from its bib's `material_type`) |
 | `biblio_checkout_t` | `id`, `metadata_id`, `status`?, `due_date`?, `checkout_date`?, `times_renewed`? |
 | `biblio_history_entry_t` | `id`, `metadata_id`, `checkout_date`?, `returned_date`? |
 
@@ -778,7 +788,9 @@ Zig 0.17's `std.Io.Threaded` doesn't compile.
   - `biblio --user NAME holds SUBDOMAIN` (also `checkouts` and `history`), with the password
     in `$BIBLIO_PASSWORD`
   - `biblio --user NAME hold SUBDOMAIN METADATA_ID [MATERIAL_TYPE]`, which places a hold at the
-    preferred pickup location, and `biblio --user NAME cancel SUBDOMAIN HOLD_ID METADATA_ID`
+    preferred pickup location (`DIGITAL`: with the account's email),
+    `biblio --user NAME cancel SUBDOMAIN HOLD_ID METADATA_ID`, and
+    `biblio --user NAME checkout SUBDOMAIN METADATA_ID`, which checks out a digital title
 
   Keep live testing light, and don't change real accounts without meaning to.
 - **A mock library.** `BIBLIO_MOCK=core/mock/video` (or `books`) serves a fictional library
