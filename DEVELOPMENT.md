@@ -25,6 +25,12 @@ Delete items under Next as they are resolved.
 | Windows | `cd windows/Biblio && dotnet build -p:Platform=x64`; on a Mac, in a guest, as [windows/README.md](windows/README.md) says |
 | Terminal | `cd tui && zig build run` |
 
+To build and run in one step, from the root: `zig build run-mac` opens the Mac app on this Mac,
+`zig build run-mac-vm` opens it in a terrarium macOS guest's window (ephemeral; close the window
+to stop it), and `zig build run-terminal` runs the terminal app here. Add `-Dmock=books` (or
+`video`) for the mock library, and `-Dterrarium=PATH` if `terrarium` isn't on your PATH. The
+Mac builds are Debug, each in its own `.zig-cache/xcode/` derived data.
+
 `zig build cross` at the root cross-compiles the core for Linux, Windows, and Android, plus
 the GNOME app for Linux, into `zig-out/cross`. The GNOME app builds against Debian sysroots that
 [gnome/debian-sysroot.sh](gnome/debian-sysroot.sh) downloads (it needs a POSIX shell, curl, xz,
