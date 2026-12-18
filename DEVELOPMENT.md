@@ -19,28 +19,28 @@ Delete items under Next as they are resolved.
 
 | Platform | Steps |
 |---|---|
-| Apple | Open `apple/Biblio.xcodeproj`, choose the **Biblio** scheme, put your signing team in `apple/Local.xcconfig` (one line, `DEVELOPMENT_TEAM = <team ID>`; Git ignores it), and build. Xcode runs `zig build` in `apple/` (see [apple/build.zig](apple/build.zig)), which builds the core, with its `BiblioCore` module, into Xcode's derived files before compiling, even after a clean: only the architectures being built, and in Zig's Debug mode for a Debug build, so the core compiles in seconds. |
+| Apple | Builds only on macOS. Open `apple/Biblio.xcodeproj`, choose the **Biblio** scheme, put your signing team in `apple/Local.xcconfig` (one line, `DEVELOPMENT_TEAM = <team ID>`; Git ignores it), and build. Before compiling, Xcode runs `zig build` in `apple/` ([apple/build.zig](apple/build.zig)), which builds the core as `lib/PLATFORM/libbiblio.a` and the `BiblioCore` module in `include`, into Xcode's derived files (`$DERIVED_FILE_DIR/core`), so a clean build needs no prior step and configurations never share a core. For speed (as in Phonotheque), it builds only Xcode's `ARCHS`, in Zig's Debug mode for a Debug configuration and ReleaseFast otherwise, so the core compiles in seconds. |
 | GNOME | `cd gnome && zig build run` |
 | Android | `cd android && ./gradlew installDebug` |
 | Windows | `cd windows/Biblio && dotnet build -p:Platform=x64`; on a Mac, in a guest, as [windows/README.md](windows/README.md) says |
 | Terminal | `cd tui && zig build run` |
 
-To build and run in one step, from the root: `zig build run-mac` opens the Mac app on this Mac,
-`zig build run-mac-vm` opens it in a terrarium macOS guest's window (ephemeral; close the window
-to stop it), and `zig build run-terminal` runs the terminal app here. Add `-Dmock=books` (or
-`video`) for the mock library, and `-Dterrarium=PATH` if `terrarium` isn't on your PATH. The
-Mac builds are Debug, each in its own `.zig-cache/xcode/` derived data.
+To build and run in one step, from the root ([build.zig](build.zig)):
+
+* **`zig build run-mac`:** opens the Mac app on this Mac, signed by `apple/Local.xcconfig`'s team.
+* **`zig build run-mac-vm`:** opens it, signed ad hoc, in a `terrarium run` window: a macOS guest on `-Dlayer` (default
+  `macos-27.2-quiet`), ephemeral, with 4 GB; closing the window stops it.
+* **`zig build run-terminal`:** runs the terminal app here.
+* **Options:** `-Dmock=books` (or `video`) runs against the mock library, and `-Dterrarium=PATH` names the terrarium
+  CLI (default from PATH).
+* **Builds:** the Mac builds are Debug, each in its own `.zig-cache/xcode/` derived data;
+  [tools/run_mac.zig](tools/run_mac.zig) stages a copy of Xcode's build, with the fixtures inside for the sandbox,
+  and opens it.
 
 `zig build cross` at the root cross-compiles the core for Linux, Windows, and Android, plus
 the GNOME app for Linux, into `zig-out/cross`. The GNOME app builds against Debian sysroots that
 [gnome/debian-sysroot.sh](gnome/debian-sysroot.sh) downloads (it needs a POSIX shell, curl, xz,
 and zstd), so it also targets 64-bit Raspberry Pi OS.
-
-Details:
-
-* root [build.zig](build.zig): `zig build cross`, and `zig build run-PLATFORM` to build an app and run it here, `run-PLATFORM-vm` in a guest: `run-mac` (Debug, signed by `apple/Local.xcconfig`'s team, opened on this Mac), `run-mac-vm` (Debug, ad hoc, in a `terrarium run` window on `-Dlayer`, default `macos-27.2-quiet`, ephemeral, 4 GB; closing the window stops it), and `run-terminal`; `-Dmock=books|video` runs against the mock library, and `-Dterrarium=PATH` names the terrarium CLI (default from PATH); [tools/run_mac.zig](tools/run_mac.zig) stages a copy of Xcode's build (with the fixtures inside, for the sandbox) and opens it.
-* Apple apps build only on macOS; [apple/build.zig](apple/build.zig) builds the core as `lib/PLATFORM/libbiblio.a` and the `BiblioCore` module in `include`, which Xcode builds with `zig build` before compiling, into its derived files (`$DERIVED_FILE_DIR/core`), so a clean build needs no prior step and configurations never share a core; for speed (as in Phonotheque), it builds only Xcode's `ARCHS`, and a Debug configuration builds Zig's Debug (ReleaseFast otherwise).
-* CI: [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
 ## Project layout
 
