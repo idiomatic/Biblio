@@ -3,6 +3,33 @@
 Notable changes to Biblio. Versions follow the Apple app's version number; the other apps share
 the core and are not yet released.
 
+## Unreleased
+
+### Fixed
+- Holds on eBooks and downloadable audiobooks no longer fail with a server error: the library
+  emails news of them to the account's digital-notification address, as the website does.
+- On Mac, Borrowing History's rows no longer appear squashed until their covers load.
+- In a window with several cards, holding for any card but the first now says whether the hold
+  was placed or refused.
+- On a narrow iPhone, hold rows fit the screen: a long status such as "Ready for pickup by
+  11/24/26" shortens to "Pick up by 11/24/26" instead of pushing the row off both edges.
+
+### Added
+- A ready eBook or downloadable audiobook hold says "Ready to check out", without a pickup
+  location, and Check Out borrows it for the library's app, such as Libby.
+- A checked-out eBook or downloadable audiobook says "Checked out until …", never "Overdue", with
+  Listen Now (or Read Now) to open it in the library's app or a browser, and Return to give it
+  back early.
+
+### Changed
+- On Mac, the search field sits at the top of the Search view, with results scrolling beneath
+  it, instead of in the toolbar. It's the Mac's standard search field.
+- On Mac, the search field, filters, and Holds' tabs sit in the same place at the top of each
+  list, all the same height, and stay put while the list scrolls.
+- On Mac, focus rings and other highlights follow the accent color chosen in System Settings.
+- Dates follow the date format chosen in Language & Region settings.
+- A row's format, year, and edition wrap only between them, so no line starts with "·".
+
 ## 1.10 — 2026-11-12
 
 ### Fixed
