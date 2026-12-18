@@ -1,7 +1,7 @@
 # Development
 
 How Biblio is built, tested, and released, and what comes next. The requirements are in
-[AGENTS.md](AGENTS.md), and how the shared core works is in [core/README.md](core/README.md).
+[apple/README.md](apple/README.md#specification), and how the shared core works is in [core/README.md](core/README.md).
 Delete items under Next as they are resolved.
 
 ## Requirements
@@ -36,6 +36,12 @@ the GNOME app for Linux, into `zig-out/cross`. The GNOME app builds against Debi
 [gnome/debian-sysroot.sh](gnome/debian-sysroot.sh) downloads (it needs a POSIX shell, curl, xz,
 and zstd), so it also targets 64-bit Raspberry Pi OS.
 
+Details:
+
+* root [build.zig](build.zig): `zig build cross`, and `zig build run-PLATFORM` to build an app and run it here, `run-PLATFORM-vm` in a guest: `run-mac` (Debug, signed by `apple/Local.xcconfig`'s team, opened on this Mac), `run-mac-vm` (Debug, ad hoc, in a `terrarium run` window on `-Dlayer`, default `macos-27.2-quiet`, ephemeral, 4 GB; closing the window stops it), and `run-terminal`; `-Dmock=books|video` runs against the mock library, and `-Dterrarium=PATH` names the terrarium CLI (default from PATH); [tools/run_mac.zig](tools/run_mac.zig) stages a copy of Xcode's build (with the fixtures inside, for the sandbox) and opens it.
+* Apple apps build only on macOS; [apple/build.zig](apple/build.zig) builds the core as `lib/PLATFORM/libbiblio.a` and the `BiblioCore` module in `include`, which Xcode builds with `zig build` before compiling, into its derived files (`$DERIVED_FILE_DIR/core`), so a clean build needs no prior step and configurations never share a core; for speed (as in Phonotheque), it builds only Xcode's `ARCHS`, and a Debug configuration builds Zig's Debug (ReleaseFast otherwise).
+* CI: [.github/workflows/ci.yml](.github/workflows/ci.yml).
+
 ## Project layout
 
 | Folder | Contents |
@@ -61,7 +67,7 @@ cross`, and each app's build on every push, except one whose commits change only
 files and `docs/`, so there's no need for `[skip ci]`.
 
 - **The mock library:** [core/mock/README.md](core/mock/README.md).
-- **Real libraries:** [AGENTS.md](AGENTS.md)'s testing rules.
+- **Real libraries:** [AGENTS.md](AGENTS.md)'s exploration and testing rules.
 - **Guests:** [AGENTS.md](AGENTS.md); the Windows guest in [windows/README.md](windows/README.md),
   and the iOS Simulator in [apple/README.md](apple/README.md).
 - **Platforms:** iPhone 13 mini, iPhone 17, iPad mini (6th generation), iPad (A16), and iPod
@@ -83,7 +89,7 @@ files and `docs/`, so there's no need for `[skip ci]`.
 ### To build
 
 Bring the GNOME, Android, Windows, and terminal apps to the Apple app's features
-([AGENTS.md](AGENTS.md)), each by its platform's conventions.
+([apple/README.md](apple/README.md#specification)), each by its platform's conventions.
 
 | App | Missing |
 |---|---|
@@ -171,7 +177,7 @@ Bring the GNOME, Android, Windows, and terminal apps to the Apple app's features
   HD Blu-ray · 2024 · 4K Ultra HD Blu-ray"); Android drops it, Apple and the core don't.
 - In a window with several cards, a list row shows one card's chip even when more than one card
   holds the title; item detail shows each.
-- In a window with several cards, there's no "Card" filter (AGENTS.md), and lists select one item
+- In a window with several cards, there's no "Card" filter ([apple/README.md](apple/README.md#authentication)), and lists select one item
   at a time (no multiple selection).
 - On iPad, with the keyboard up in Search, the sidebar's "Biblio 1.9" footer rides up over the
   New Titles row.
